@@ -1,0 +1,6 @@
+<resources>
+    <style name="DemoTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#AF245A</item>
+        <item name="android:windowBackground">#FBFAFB</item>
+    </style>
+</resources>

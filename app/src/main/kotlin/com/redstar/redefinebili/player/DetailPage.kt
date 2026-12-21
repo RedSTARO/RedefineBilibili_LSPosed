@@ -1,0 +1,189 @@
+package com.redstar.redefinebili.player
+
+import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+
+/** Only supplied by the adapter recognizing the 9.24 Theseus phone page. */
+internal class DetailViews(
+    val video: ViewGroup,
+    val round: ViewGroup,
+    val overlay: ViewGroup,
+    val controlId: Int,
+    val shadow: View? = null,
+)
+
+internal enum class DetailStage { WAITING, EDGE, UNSUPPORTED }
+
+/**
+ * Change one reservation above the *entire* page. The host still measures its own render,
+ * transport, comments and overlay layers. Do not claim success until all have relaid out.
+ */
+internal class DetailPage(
+    private val decor: View,
+    private val area: ViewGroup,
+    private val toolbar: View,
+    private val views: DetailViews,
+) {
+    private val root = area.parent as ViewGroup
+    private val collapsing = toolbar.parent as ViewGroup
+    private val header = collapsing.parent as ViewGroup
+    private val xy = IntArray(2)
+    private var gap: StatusGap? = null
+    private var refused = false
+    private var height = 0
+    private var renderer: View? = null
+    private var transport: View? = null
+    private var shadowOffset = 0
+    private var budget = 0
+    private val reported = HashSet<String>()
+
+    fun measure(inset: Int, previousOffset: Int): DetailStage {
+        if (refused || inset <= 0) return DetailStage.UNSUPPORTED
+        val lease = gap
+        if (lease != null && !lease.ownsZero()) return reject("host retook top spacing")
+        root.getLocationInWindow(xy)
+        val origin = xy[1]
+        if (lease != null && previousOffset == 0 && origin == inset &&
+            (root.isLayoutRequested || lease.isLayoutRequested)
+        ) {
+            return DetailStage.WAITING
+        }
+        if (xy[0] != 0 || origin != (if (lease == null) inset else 0) ||
+            root.bottom != (root.parent as? View)?.height || root.height + origin != decor.height ||
+            root.childCount != 4 || root.getChildAt(0) !== area || root.getChildAt(1) !== header ||
+            root.getChildAt(2) !== views.round || root.getChildAt(3) !== views.overlay ||
+            views.video.parent !== area || toolbar.parent !== collapsing || collapsing.parent !== header ||
+            !area.fills(root.height) || !views.video.fills(root.height) || !views.overlay.fills(root.height) ||
+            !header.fills(header.height) || !collapsing.fills(header.height) ||
+            toolbar.translationY != previousOffset.toFloat() || toolbar.top != 0 || toolbar.left != 0 ||
+            toolbar.width != decor.width || toolbar.height <= 0 || toolbar.height + inset > header.height ||
+            !views.round.fills(root.height - header.height, header.height) ||
+            (lease != null && height != header.height)
+        ) return reject("page geometry") {
+            " origin=$origin inset=$inset root=${root.height} decor=${decor.height} " +
+                "header=${header.top},${header.height} round=${views.round.top},${views.round.height} " +
+                "children=${root.childCount} toolbar=${toolbar.top},${toolbar.translationY}"
+        }
+        val source = StatusGap.inspect(root, decor, inset, lease) ?: return reject("no single owned top spacing") {
+            generateSequence(root as View) { it.parent as? View }.take(8).joinToString("; ", " ") {
+                val lp = it.layoutParams as? ViewGroup.MarginLayoutParams
+                "${it.javaClass.simpleName}:top=${it.top},h=${it.height},p=${it.paddingTop},lp=${lp?.height}/${lp?.topMargin}"
+            }
+        }
+        if (lease == null) {
+            // Player internals arrive asynchronously, after the host has already laid out its tabs.
+            transport = views.video.findViewById<View>(views.controlId) ?: return waiting("transport")
+            budget = 80
+            renderer = findRenderer(views.video) ?: return waiting("renderer")
+        }
+        if (!aligned(renderer, origin)) return reject("renderer geometry") { path(renderer) }
+        if (!aligned(transport, origin)) return reject("transport geometry") { path(transport) }
+        budget = 128
+        if (unsafeTop(area, inset) || unsafeTop(header, inset) || unsafeTop(views.overlay, inset)) {
+            return reject("unsafe top control")
+        }
+        val shadow = views.shadow
+        if (shadow != null && (shadow.parent !== collapsing || shadow.isClickable || shadow.isLongClickable ||
+                shadow.translationY != shadowOffset.toFloat() || shadow.top != 0 || shadow.width != decor.width ||
+                shadow.height < toolbar.height || shadow.height + inset > header.height)) return reject("shadow geometry")
+
+        if (lease == null) {
+            height = header.height
+            gap = source
+            source.remove()
+            return DetailStage.WAITING
+        }
+        if (shadow != null && shadowOffset == 0) {
+            shadowOffset = inset
+            shadow.translationY = inset.toFloat()
+        }
+        return DetailStage.EDGE
+    }
+
+    private fun View.fills(h: Int, y: Int = 0) = isShown && h > 0 && left == 0 && top == y &&
+        height == h && width == decor.width && matrix.isIdentity && scrollX == 0 && scrollY == 0
+
+    private fun findRenderer(view: View): View? {
+        if (--budget < 0 || view.visibility != View.VISIBLE) return null
+        if (view.javaClass.name == "com.bilibili.cron.SurfaceInternalView") return view
+        if (view is ViewGroup) for (i in 0 until view.childCount) {
+            if (budget <= 0) break
+            findRenderer(view.getChildAt(i))?.let { return it }
+        }
+        return null
+    }
+
+    private fun aligned(view: View?, y: Int): Boolean {
+        if (view == null || view.width != decor.width || view.height != header.height || !view.isShown) return false
+        var node: View = view
+        while (node !== views.video) {
+            if (!node.matrix.isIdentity || node.width < view.width || node.height < view.height ||
+                node.left != 0 || node.top != 0 || node.scrollY != 0 || node.scrollX != 0) return false
+            node = node.parent as? View ?: return false
+        }
+        view.getLocationInWindow(xy)
+        return xy[0] == 0 && xy[1] == y
+    }
+
+    // Only scan the small top band. The potentially large comments/list subtree is never visited.
+    // Unrecognized interactive overlays must not acquire targets under status icons or the cutout.
+    private fun unsafeTop(view: View, remaining: Int): Boolean {
+        if (--budget < 0) return true
+        if (view === toolbar || !view.isLaidOut || view.width == 0 || view.height == 0 ||
+            view.visibility != View.VISIBLE || view.y >= remaining) return false
+        // The renderer's focusable, full-frame wrapper is the video viewport itself. It has
+        // no independent action or child other than the measured surface. Buttons and other
+        // focus targets must stay below the system icons even if their backgrounds are clear.
+        val rendererFocus = view is ViewGroup && view.childCount == 1 && view.getChildAt(0) === renderer &&
+            view.width == decor.width && view.height == header.height &&
+            !view.isClickable && !view.isLongClickable
+        if (view.isClickable || view.isLongClickable || (view.isFocusable && !rendererFocus)) {
+            trace("top control", view.javaClass.simpleName) { path(view) }
+            return true
+        }
+        if (view is ViewGroup) {
+            val limit = remaining - view.y.toInt() + view.scrollY
+            for (i in 0 until view.childCount) if (unsafeTop(view.getChildAt(i), limit)) return true
+        }
+        return false
+    }
+
+    private fun waiting(part: String): DetailStage {
+        trace("waiting for $part") { "" }
+        return DetailStage.WAITING
+    }
+
+    private fun path(view: View?): String = generateSequence(view) { it.parent as? View }.take(8)
+        .joinToString("; ", " ") {
+            "${it.javaClass.simpleName}:${it.left},${it.top},${it.width}x${it.height} identity=${it.matrix.isIdentity}"
+        }
+
+    private inline fun trace(reason: String, qualifier: String = "", describe: () -> String) {
+        val key = "$reason:$qualifier:${gap != null}"
+        if (reported.size < 16 && reported.add(key)) {
+            Log.d("RedefineBili", "Ordinary detail: $reason (relayout=${gap != null})${describe()}")
+        }
+    }
+
+    fun reject(reason: String = "window or toolbar", describe: () -> String = { "" }): DetailStage {
+        trace(reason, describe = describe)
+        // If a requested remeasure changed the video dimensions, or the host took the gap back,
+        // do not enter an apply / restore layout loop. Initial incomplete trees can still settle.
+        if (gap != null) refused = true
+        return DetailStage.UNSUPPORTED
+    }
+
+    fun restore() {
+        val previous = gap
+        gap = null
+        renderer = null
+        transport = null
+        val shadow = views.shadow
+        if (shadow != null && shadowOffset != 0 && shadow.translationY == shadowOffset.toFloat()) {
+            shadow.translationY = 0f
+        }
+        shadowOffset = 0
+        previous?.restore()
+    }
+}
