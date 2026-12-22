@@ -36,6 +36,10 @@ internal class ImmersivePlayer(
 
     fun update(topInsetPx: Int, backgroundOnly: Boolean = false): Boolean {
         if (detailPage != null) {
+            // Theseus can clear the toolbar translation when revealing the controls. Only
+            // subtract an offset that is still present in the measured window coordinates.
+            // A different host translation must still fail the geometry/ownership checks.
+            if (previousOffset != 0 && controls.translationY == originalTranslation) previousOffset = 0
             when (detailPage.measure(topInsetPx, previousOffset)) {
                 DetailStage.WAITING -> return false
                 DetailStage.UNSUPPORTED -> { restore(); return false }
@@ -132,8 +136,8 @@ internal class ImmersivePlayer(
 
     private fun ownsTranslation() = controls.translationY == originalTranslation + previousOffset
 
-    fun restore() {
-        detailPage?.restore() // A remeasure may still be pending, before we touched window flags.
+    fun restore(fullscreen: Boolean = false) {
+        detailPage?.restore(fullscreen) // A remeasure may still be pending, before we touched window flags.
         val bars = originalBars ?: return
         originalBars = null
         // Do not overwrite changes the host has made during a transition to another mode.
@@ -141,6 +145,8 @@ internal class ImmersivePlayer(
         previousOffset = 0
         decor.overlay.remove(shade)
         decor.overlay.remove(background)
+        // The host's fullscreen window owns its transparent bars, including during a swipe.
+        if (fullscreen) return
         if (bars.color != Color.TRANSPARENT && window.statusBarColor == Color.TRANSPARENT) {
             window.statusBarColor = bars.color
         }

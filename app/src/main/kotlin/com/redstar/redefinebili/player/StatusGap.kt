@@ -22,6 +22,9 @@ internal class StatusGap private constructor(
     fun ownsZero() = owner.layoutParams === params && owner.parent === parent &&
         (margin?.topMargin ?: owner.paddingTop) == 0
 
+    fun sameReservation(other: StatusGap) = owner === other.owner && parent === other.parent &&
+        params === other.params && margin === other.margin && inset == other.inset
+
     fun remove() = setTop(0)
 
     fun restore() {
