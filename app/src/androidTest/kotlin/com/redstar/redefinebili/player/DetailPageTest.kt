@@ -53,6 +53,7 @@ class DetailPageTest {
         val inset = (48 * page.resources.displayMetrics.density).toInt()
         val pictureHeight = page.window.decorView.width * 9 / 16
         val root = FrameLayout(page)
+        val viewport = FrameLayout(page)
         val picture = SurfaceInternalView(page)
         val controls = FrameLayout(page).apply { id = View.generateViewId() }
         val seek = View(page).apply { isClickable = true }
@@ -70,8 +71,9 @@ class DetailPageTest {
             val collapsing = FrameLayout(page)
             val renderFrame = FrameLayout(page).apply { isFocusable = true }
             renderFrame.addView(picture, -1, -1)
-            video.addView(renderFrame, -1, pictureHeight)
-            video.addView(controls, -1, pictureHeight)
+            viewport.addView(renderFrame, -1, pictureHeight)
+            viewport.addView(controls, -1, pictureHeight)
+            video.addView(viewport, -1, -1)
             controls.addView(seek, Frame(-1, inset, Gravity.BOTTOM))
             area.addView(video, -1, -1)
             header.addView(collapsing, -1, -1)
@@ -125,6 +127,43 @@ class DetailPageTest {
         ui { checkPositions(inset) }
     }
 
+    @Test fun revealingControlsCanResetToolbarAndShadowIndependently() = page(usePadding = true) {
+        ui { assertFalse(update()) }
+        ui { assertTrue(update()); checkPositions(0) }
+        repeat(3) { pass ->
+            ui {
+                // The host can rebind either view at its unshifted position when showing the row.
+                top.visibility = View.VISIBLE
+                if (pass != 1) top.translationY = 0f
+                if (pass != 0) shadow.translationY = 0f
+                assertTrue(update())
+                assertTrue(controller.isVideoEdgeToEdge)
+                assertEquals(0, content.paddingTop)
+                checkPositions(0)
+            }
+            ui {
+                top.visibility = View.INVISIBLE
+                assertTrue(update())
+                checkPositions(0)
+            }
+        }
+        ui { controller.restore() }
+        ui { checkPositions(inset) }
+    }
+
+    @Test fun hostAnimationIsNotMistakenForAReset() = page(usePadding = false) {
+        ui { assertFalse(update()) }
+        ui {
+            assertTrue(update())
+            top.translationY = -12f
+            assertFalse(update())
+            assertFalse(controller.isApplied)
+            assertEquals(-12f, top.translationY, 0f)
+            assertEquals(0f, shadow.translationY, 0f)
+        }
+        ui { assertEquals(inset, root.top) }
+    }
+
     @Test fun compositedSurfaceShowsThroughTheStatusAreaOnlyWhileEnabled() = page(usePadding = false) {
         val x = picture.width / 3
         val inStatus = inset * 4 / 5
@@ -175,6 +214,105 @@ class DetailPageTest {
             assertEquals(inset, content.paddingTop)
         }
         ui { checkPositions(inset) }
+    }
+
+    @Test fun fullscreenDoesNotGetTheOldPortraitGapBack() = page(usePadding = false) {
+        ui { assertFalse(update()) }
+        ui {
+            assertTrue(update())
+            top.visibility = View.VISIBLE
+            top.translationY = 0f
+            assertTrue(update())
+            checkPositions(0)
+            controller.restore(fullscreen = true)
+            assertFalse(controller.isApplied)
+            assertEquals(0f, top.translationY, 0f)
+            assertEquals(0f, shadow.translationY, 0f)
+            assertEquals(0, (root.layoutParams as Frame).topMargin)
+            // On return the host supplies a fresh reservation and focuses its player container.
+            viewport.isFocusableInTouchMode = true
+            assertTrue(viewport.requestFocus())
+            root.layoutParams = (root.layoutParams as Frame).apply { topMargin = inset }
+        }
+        ui { assertFalse(update()) }
+        ui {
+            assertTrue(update())
+            checkPositions(0)
+            top.translationY = 0f
+            shadow.translationY = 0f
+            assertTrue(update())
+            checkPositions(0)
+            controller.restore()
+        }
+        ui { checkPositions(inset) }
+    }
+
+    @Test fun focusableViewportDoesNotExemptItsOwnActionsOrTopChildren() = page(usePadding = true) {
+        ui {
+            viewport.isFocusable = true
+            viewport.isClickable = true
+            assertFalse(update())
+            assertEquals(inset, content.paddingTop)
+            viewport.isClickable = false
+            assertFalse(update())
+            assertEquals(0, content.paddingTop)
+        }
+        ui {
+            assertTrue(update())
+            checkPositions(0)
+            viewport.addView(View(root.context).apply { isFocusable = true }, inset, inset)
+        }
+        ui {
+            assertFalse(update())
+            assertEquals(inset, content.paddingTop)
+        }
+        ui { checkPositions(inset) }
+    }
+
+    @Test fun fullscreenExitCanRedispatchTheSameInsetOnlyOnce() = page(usePadding = true) {
+        ui { assertFalse(update()) }
+        ui {
+            assertTrue(update())
+            controller.restore(fullscreen = true)
+            content.setPadding(0, inset, 0, 0)
+        }
+        ui { assertFalse(update()) }
+        ui {
+            assertTrue(update())
+            // The system fits the same status bar again after the portrait layout has run.
+            content.setPadding(0, inset, 0, 0)
+        }
+        ui {
+            assertFalse(update())
+            assertEquals(0, content.paddingTop)
+        }
+        ui {
+            assertTrue(update())
+            checkPositions(0)
+            content.setPadding(0, inset, 0, 0)
+        }
+        ui {
+            repeat(3) { assertFalse(update()) }
+            assertFalse(controller.isApplied)
+            assertEquals(inset, content.paddingTop)
+            checkPositions(inset)
+        }
+    }
+
+    @Test fun fullscreenExitDoesNotClaimReplacementLayoutParams() = page(usePadding = false) {
+        ui { assertFalse(update()) }
+        ui {
+            assertTrue(update())
+            controller.restore(fullscreen = true)
+            root.layoutParams = (root.layoutParams as Frame).apply { topMargin = inset }
+        }
+        ui { assertFalse(update()) }
+        ui { root.layoutParams = Frame(-1, -1).apply { topMargin = inset } }
+        ui {
+            repeat(3) { assertFalse(update()) }
+            assertEquals(inset, (root.layoutParams as Frame).topMargin)
+            checkPositions(inset)
+        }
     }
 
     @Test fun hostRewriteWinsAndIsNotRetried() = page(usePadding = false) {

@@ -30,6 +30,7 @@ internal class DetailPage(
     private val header = collapsing.parent as ViewGroup
     private val xy = IntArray(2)
     private var gap: StatusGap? = null
+    private var allowInsetReplay = false
     private var refused = false
     private var height = 0
     private var renderer: View? = null
@@ -40,8 +41,9 @@ internal class DetailPage(
 
     fun measure(inset: Int, previousOffset: Int): DetailStage {
         if (refused || inset <= 0) return DetailStage.UNSUPPORTED
-        val lease = gap
-        if (lease != null && !lease.ownsZero()) return reject("host retook top spacing")
+        val previous = gap
+        val lease = previous?.takeIf { it.ownsZero() }
+        if (previous != null && lease == null && !allowInsetReplay) return reject("host retook top spacing")
         root.getLocationInWindow(xy)
         val origin = xy[1]
         if (lease != null && previousOffset == 0 && origin == inset &&
@@ -59,7 +61,7 @@ internal class DetailPage(
             toolbar.translationY != previousOffset.toFloat() || toolbar.top != 0 || toolbar.left != 0 ||
             toolbar.width != decor.width || toolbar.height <= 0 || toolbar.height + inset > header.height ||
             !views.round.fills(root.height - header.height, header.height) ||
-            (lease != null && height != header.height)
+            (previous != null && height != header.height)
         ) return reject("page geometry") {
             " origin=$origin inset=$inset root=${root.height} decor=${decor.height} " +
                 "header=${header.top},${header.height} round=${views.round.top},${views.round.height} " +
@@ -71,7 +73,13 @@ internal class DetailPage(
                 "${it.javaClass.simpleName}:top=${it.top},h=${it.height},p=${it.paddingTop},lp=${lp?.height}/${lp?.topMargin}"
             }
         }
-        if (lease == null) {
+        if (lease == null && previous != null) {
+            // Leaving fullscreen can fit the same status bar a second time. Accept just one
+            // fully remeasured replay, never a new owner, LayoutParams or inset.
+            if (!source.sameReservation(previous)) return reject("host replaced top spacing")
+            allowInsetReplay = false
+        }
+        if (previous == null) {
             // Player internals arrive asynchronously, after the host has already laid out its tabs.
             transport = views.video.findViewById<View>(views.controlId) ?: return waiting("transport")
             budget = 80
@@ -84,6 +92,8 @@ internal class DetailPage(
             return reject("unsafe top control")
         }
         val shadow = views.shadow
+        // The sibling gradient can be reset independently of the toolbar on reveal.
+        if (shadow?.translationY == 0f) shadowOffset = 0
         if (shadow != null && (shadow.parent !== collapsing || shadow.isClickable || shadow.isLongClickable ||
                 shadow.translationY != shadowOffset.toFloat() || shadow.top != 0 || shadow.width != decor.width ||
                 shadow.height < toolbar.height || shadow.height + inset > header.height)) return reject("shadow geometry")
@@ -126,19 +136,29 @@ internal class DetailPage(
         return xy[0] == 0 && xy[1] == y
     }
 
+    private fun isPlayerFocusContainer(view: View): Boolean {
+        if (view !is ViewGroup || view.width != decor.width) return false
+        if (view.childCount == 1 && view.getChildAt(0) === renderer && view.height == header.height) return true
+
+        // On return from fullscreen the player itself can keep focus. Match the full-size
+        // parent of the measured controls only if it also contains the aligned surface.
+        if (view.parent !== views.video || transport?.parent !== view || !view.fills(views.video.height)) return false
+        var parent = renderer?.parent
+        while (parent != null && parent !== views.video) {
+            if (parent === view) return true
+            parent = parent.parent
+        }
+        return false
+    }
+
     // Only scan the small top band. The potentially large comments/list subtree is never visited.
     // Unrecognized interactive overlays must not acquire targets under status icons or the cutout.
     private fun unsafeTop(view: View, remaining: Int): Boolean {
         if (--budget < 0) return true
         if (view === toolbar || !view.isLaidOut || view.width == 0 || view.height == 0 ||
             view.visibility != View.VISIBLE || view.y >= remaining) return false
-        // The renderer's focusable, full-frame wrapper is the video viewport itself. It has
-        // no independent action or child other than the measured surface. Buttons and other
-        // focus targets must stay below the system icons even if their backgrounds are clear.
-        val rendererFocus = view is ViewGroup && view.childCount == 1 && view.getChildAt(0) === renderer &&
-            view.width == decor.width && view.height == header.height &&
-            !view.isClickable && !view.isLongClickable
-        if (view.isClickable || view.isLongClickable || (view.isFocusable && !rendererFocus)) {
+        // Exempt focus only, never click actions or the container's children.
+        if (view.isClickable || view.isLongClickable || (view.isFocusable && !isPlayerFocusContainer(view))) {
             trace("top control", view.javaClass.simpleName) { path(view) }
             return true
         }
@@ -174,8 +194,9 @@ internal class DetailPage(
         return DetailStage.UNSUPPORTED
     }
 
-    fun restore() {
+    fun restore(fullscreen: Boolean = false) {
         val previous = gap
+        if (fullscreen || previous != null) allowInsetReplay = fullscreen
         gap = null
         renderer = null
         transport = null
@@ -184,6 +205,8 @@ internal class DetailPage(
             shadow.translationY = 0f
         }
         shadowOffset = 0
-        previous?.restore()
+        // In fullscreen the host itself requests zero spacing. Reinstating the portrait
+        // reservation here would put a status-height black strip above the picture.
+        if (!fullscreen) previous?.restore()
     }
 }
