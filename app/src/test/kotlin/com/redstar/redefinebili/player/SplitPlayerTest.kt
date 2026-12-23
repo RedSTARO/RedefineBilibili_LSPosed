@@ -3,10 +3,12 @@
 package com.redstar.redefinebili.player
 
 import android.app.Activity
+import android.graphics.Color
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.MarginLayoutParams
 import android.view.Window
@@ -14,8 +16,12 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintLayout.LayoutParams as Constraints
+import com.bilibili.cron.SurfaceInternalView
 import com.bilibili.magicasakura.widgets.TintToolbar
+import com.bilibili.playerbizcommonv2.view.RoundFrameLayout
+import com.bilibili.ship.theseus.united.widget.TheseusAncestorLayout
 import com.bilibili.ship.theseus.united.widget.TouchAwareConstraintLayout
+import com.bilibili.ship.theseus.united.widget.TouchAwareToolbar
 import com.redstar.redefinebili.BUILD_924
 import com.redstar.redefinebili.HostViews
 import com.redstar.redefinebili.Options
@@ -55,6 +61,7 @@ class SplitPlayerTest {
     private val toolbar = TintToolbar(page).apply { id = key("nav_top_bar") }
     private val shadow = View(page).apply { id = key("shadow") }
     private val details = TouchAwareConstraintLayout(page).apply { id = key("content_container") }
+    private val tabs = View(page).apply { id = key("tabs"); isClickable = true }
     private val overlay = FrameLayout(page).apply { id = key("fl_root_container") }
     private val right = Options(videoOnRight = true)
     private val safe = SafeArea(top = 140, right = 140, side = 140)
@@ -77,6 +84,8 @@ class SplitPlayerTest {
             rightToRight = area.id
         })
         root.addView(details, Constraints(1031, MATCH_PARENT).apply { rightToRight = Constraints.PARENT_ID })
+        details.setBackgroundColor(0xff101010.toInt())
+        details.addView(tabs, Constraints(MATCH_PARENT, 105).apply { topToTop = Constraints.PARENT_ID })
         root.addView(overlay, Constraints(MATCH_PARENT, MATCH_PARENT))
         area.addView(video, MATCH_PARENT, MATCH_PARENT)
         video.addView(picture, MATCH_PARENT, MATCH_PARENT)
@@ -130,7 +139,8 @@ class SplitPlayerTest {
         val buttonEnd = if (swapped && content.paddingRight == 0) end - safe.right else end
         assertEquals(Rect(x, top, buttonEnd, top + 154), bounds(toolbar))
         assertEquals(Rect(x, top, end, top + 179), bounds(shadow))
-        assertEquals(Rect(detailX, top, detailX + details.width, bottom), bounds(details))
+        assertEquals(Rect(detailX, if (edge) 0 else top, detailX + details.width, bottom), bounds(details))
+        assertEquals(Rect(detailX, top, detailX + details.width, top + 105), bounds(tabs))
         assertEquals(Rect(left, top, right, bottom), bounds(overlay))
         assertSame(video, picture.parent)
         assertEquals(0, area.layoutParams.width)
@@ -204,7 +214,8 @@ class SplitPlayerTest {
         assertTrue(host.videoEdgeActive)
         assertEquals(0, bounds(picture).top)
         assertEquals(safe.top, bounds(toolbar).top)
-        assertEquals(safe.top, bounds(details).top)
+        assertEquals(0, bounds(details).top)
+        assertEquals(safe.top, bounds(tabs).top)
         host.restore()
         layout()
         assertEquals(safe.top, bounds(picture).top)
@@ -328,6 +339,7 @@ class SplitPlayerTest {
         layout()
         update()
         assertEquals(0f, details.translationX, 0f)
+        assertEquals(0, details.paddingTop)
         assertEquals(0, (panel.layoutParams as MarginLayoutParams).topMargin)
         assertTrue(content.clipToPadding)
         assertFalse(host.immersiveActive)
@@ -337,6 +349,130 @@ class SplitPlayerTest {
         layout()
         update()
         checkPanes(swapped = true, edge = true)
+    }
+
+    @Test fun commentBackgroundReachesBothEdgesWithoutMovingTheTabsOrLosingHostPadding() {
+        details.setPaddingRelative(8, 12, 16, 20)
+        layout()
+        val y = bounds(tabs).top
+        for (options in listOf(right, Options(), right)) {
+            update(options)
+            assertEquals(0, bounds(details).top)
+            assertEquals(y, bounds(tabs).top)
+            assertEquals(152, details.paddingTop)
+            assertEquals(8, details.paddingStart)
+            assertEquals(16, details.paddingEnd)
+            assertEquals(20, details.paddingBottom)
+        }
+        host.restore()
+        layout()
+        assertEquals(12, details.paddingTop)
+        assertEquals(y, bounds(tabs).top)
+        assertTrue(details.isPaddingRelative)
+        details.setBackgroundColor(Color.WHITE)
+        update()
+        assertEquals(0, bounds(details).top)
+        assertEquals(y, bounds(tabs).top)
+        details.setPaddingRelative(10, 41, 22, 23)
+        host.restore()
+        assertEquals(41, details.paddingTop)
+    }
+
+    @Test fun flushSplitSurvivesLateSystemPaddingAndStatusBackgroundReplays() {
+        val frame = decor as ViewGroup
+        val strip = View(page).apply { id = android.R.id.statusBarBackground; setBackgroundColor(Color.BLACK) }
+        frame.addView(strip, MATCH_PARENT, safe.top)
+        content.setPadding(0, 0, 0, 0)
+        layout()
+        update()
+        assertTrue(host.videoEdgeActive)
+        assertEquals(0, bounds(details).top)
+        assertEquals(140, bounds(tabs).top)
+        assertEquals(140, bounds(toolbar).top)
+        assertEquals(0f, strip.alpha, 0f)
+        strip.alpha = 1f
+        update()
+        assertEquals(0f, strip.alpha, 0f)
+        content.setPadding(0, safe.top, 0, 0)
+        layout()
+        update()
+        update()
+        checkPanes(swapped = true, edge = true)
+        assertEquals(0f, strip.alpha, 0f)
+        host.restore()
+        assertEquals(1f, strip.alpha, 0f)
+        layout()
+        checkPanes(swapped = false, edge = false)
+        strip.isClickable = true
+        update()
+        assertEquals(1f, strip.alpha, 0f)
+        frame.removeView(strip)
+    }
+
+    @Test fun sameActivityRotatesFromSplitToAlreadyFlushPortraitAndBack() {
+        val phone = TheseusAncestorLayout(page)
+        val viewport = FrameLayout(page).apply { id = key("video_area") }
+        val container = FrameLayout(page).apply { id = key("video_container") }
+        val surface = SurfaceInternalView(page)
+        val controls = ControlContainer(page).apply { id = key("control_container") }
+        val header = FrameLayout(page).apply { id = key("appbar") }
+        val collapsing = FrameLayout(page).apply { id = key("collapsing_toolbar") }
+        val row = TouchAwareToolbar(page).apply { id = key("nav_top_bar"); visibility = View.INVISIBLE }
+        val gradient = View(page).apply { id = key("shadow") }
+        val comments = RoundFrameLayout(page).apply { id = key("round_container") }
+        val popup = FrameLayout(page).apply { id = key("fl_root_container") }
+        container.addView(surface, MATCH_PARENT, 941)
+        container.addView(controls, MATCH_PARENT, 941)
+        viewport.addView(container)
+        collapsing.addView(gradient, MATCH_PARENT, 179)
+        collapsing.addView(row, MATCH_PARENT, 154)
+        header.addView(collapsing)
+        phone.addView(viewport)
+        phone.addView(header, MATCH_PARENT, 941)
+        phone.addView(comments, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = 941 })
+        phone.addView(popup)
+        host = adapter(BUILD_924)
+        val portrait = SafeArea(top = 140)
+        repeat(3) { pass ->
+            update()
+            assertTrue(host.videoEdgeActive)
+            page.setContentView(phone)
+            content.setPadding(0, 0, 0, 0)
+            width = 1672
+            height = 2364
+            layout()
+            update(right, portrait)
+            assertTrue("portrait pass $pass", host.videoEdgeActive)
+            assertEquals(Rect(0, 0, 1672, 941), bounds(surface))
+            assertEquals(bounds(surface), bounds(controls))
+            assertEquals(140, bounds(row).top)
+            assertEquals(140, bounds(gradient).top)
+            assertEquals(941, bounds(comments).top)
+            row.visibility = View.VISIBLE
+            row.translationY = 0f
+            update(right, portrait)
+            assertEquals(140, bounds(row).top)
+            assertEquals(0, content.paddingTop)
+            assertFalse(phone.isLayoutRequested)
+            if (pass == 1) {
+                content.setPadding(0, portrait.top, 0, 0)
+                layout()
+                update(right, portrait)
+                assertTrue(host.videoEdgeActive)
+                assertEquals(0, bounds(surface).top)
+                assertEquals(140, bounds(row).top)
+            }
+            row.visibility = View.INVISIBLE
+            page.setContentView(root)
+            content.setPadding(0, safe.top, 0, 0)
+            width = 2364
+            height = 1672
+            layout()
+            update()
+            assertEquals(0f, row.translationY, 0f)
+            assertEquals(0f, gradient.translationY, 0f)
+            checkPanes(swapped = true, edge = true)
+        }
     }
 
     @Test fun unknownOrOlderLayoutIsUntouchedAndHostChangesWinOnRestore() {

@@ -7,6 +7,11 @@ import android.view.ViewGroup.MarginLayoutParams
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 
+/** A valid path may already be edge-to-edge. Null from inspect still means unsupported. */
+internal sealed interface PageTop {
+    data object Flush : PageTop
+}
+
 /** One observed top reservation on the path between this detail page and its window. */
 internal class StatusGap private constructor(
     private val root: ViewGroup,
@@ -14,7 +19,7 @@ internal class StatusGap private constructor(
     private val owner: ViewGroup,
     private val margin: FrameLayout.LayoutParams?,
     val inset: Int,
-) {
+) : PageTop {
     private val params = owner.layoutParams
     private val parent = owner.parent
     val isLayoutRequested: Boolean get() = owner.isLayoutRequested
@@ -64,7 +69,7 @@ internal class StatusGap private constructor(
          * Check the entire path again after layout: fitsSystemWindows can write the gap back
          * at a different level, in which case we must not try to remove a second reservation.
          */
-        fun inspect(root: ViewGroup, decor: View, inset: Int, current: StatusGap?): StatusGap? {
+        fun inspect(root: ViewGroup, decor: View, inset: Int, current: StatusGap?): PageTop? {
             val content = root.parent as? FrameLayout ?: return null
             if (content.id != android.R.id.content || inset <= 0 ||
                 (current != null && (!current.ownsZero() || current.inset != inset))
@@ -98,7 +103,7 @@ internal class StatusGap private constructor(
                 }
                 child = parent
             }
-            return current ?: gap
+            return current ?: gap ?: PageTop.Flush
         }
     }
 }

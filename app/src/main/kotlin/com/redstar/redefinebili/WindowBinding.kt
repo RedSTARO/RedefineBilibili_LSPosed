@@ -285,11 +285,17 @@ internal class HostViews(
         if (split?.attached == false) {
             split?.restore()
             split = null
+            attempts = 0
         }
         if (!home && build == BUILD_924 && decor.width > decor.height &&
             !page.isInMultiWindowMode && !page.isInPictureInPictureMode &&
             (options.immersive || options.videoOnRight)) {
             player?.restore()
+            // The host can reuse the very same portrait views on the next rotation.
+            // A rejected or stale geometry from the old window must not follow them.
+            player = null
+            primary = null
+            secondary = null
             if (split == null) split = SplitPlayer.bind(page.window, ::id)
             split?.update(options, safe)
             attempts = 0

@@ -44,8 +44,12 @@ internal class ImmersivePlayer(
     }
 
     private fun applyLayout(topInsetPx: Int, backgroundOnly: Boolean): Boolean {
+        // A cached Theseus root loses isLaidOut on detach. If the same-sized subtree is
+        // reused, Android can skip layout() altogether. Only accept its verified row bounds.
+        val rowReady = controls.isLaidOut || (detailPage != null && !controls.isLayoutRequested &&
+            controls.measuredWidth == controls.width && controls.measuredHeight == controls.height)
         if (!player.isAttachedToWindow || player.rootView !== decor || !player.isShown ||
-            !controls.isLaidOut || controls.rootView !== decor || controls.width <= 0 ||
+            !rowReady || controls.rootView !== decor || controls.width <= 0 ||
             player.width != decor.width || !player.unscaled() || !controls.unscaled() ||
             (previousOffset != 0 && !ownsTranslation())
         ) return false
@@ -72,7 +76,8 @@ internal class ImmersivePlayer(
             if (solid.alpha != 255 || solid.colorFilter != null) return false
             solid.color
         }
-        if (!status.show(0, decor.width, layout.shadeBottom, layout.backgroundHeight, color)) return false
+        val edgeInset = if (detailPage != null && top == 0) topInsetPx else 0
+        if (!status.show(0, decor.width, layout.shadeBottom, layout.backgroundHeight, color, edgeInset)) return false
         if (previousOffset != layout.controlsOffset) {
             if (previousOffset == 0) originalTranslation = controls.translationY
             previousOffset = layout.controlsOffset
