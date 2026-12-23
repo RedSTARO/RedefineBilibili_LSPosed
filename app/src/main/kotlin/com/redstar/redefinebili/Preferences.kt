@@ -26,11 +26,13 @@ internal data class Options(
     val compact: Boolean = false,
     val reduceMotion: Boolean = false,
     val immersive: Boolean = true,
+    val videoOnRight: Boolean = false,
 ) {
     fun save(prefs: SharedPreferences) {
         prefs.edit().putBoolean("dock", floating).putInt("margin", margin)
             .putBoolean("compact", compact).putBoolean("reduce_motion", reduceMotion)
-            .putBoolean("player", immersive).apply()
+            .putBoolean("player", immersive)
+            .putBoolean("video_on_right", videoOnRight).apply()
     }
 
     companion object {
@@ -38,13 +40,14 @@ internal data class Options(
             prefs.getBoolean("dock", true), prefs.getInt("margin", 16).coerceIn(0, 24),
             prefs.getBoolean("compact", false), prefs.getBoolean("reduce_motion", false),
             prefs.getBoolean("player", true),
+            prefs.getBoolean("video_on_right", false),
         )
     }
 }
 
 /** This dialog lives in the calling app. It never looks up resources from the module APK. */
 @Suppress("DEPRECATION")
-internal fun showSettings(activity: Activity) {
+internal fun showSettings(activity: Activity, hostBuild: Long? = null) {
     if (activity.isFinishing || activity.isDestroyed) return
     val prefs = activity.preferences()
     val options = Options.read(prefs)
@@ -112,14 +115,17 @@ internal fun showSettings(activity: Activity) {
     }
     updateEnabled()
     floating.setOnCheckedChangeListener { _, _ -> updateEnabled() }
-    section("播放与字幕")
+    section("播放器显示")
     val immersive = toggle("播放器状态栏沉浸", options.immersive)
+    val supported = hostBuild == null || hostBuild == BUILD_924
+    val videoOnRight = if (supported) toggle("横屏分栏：左详情，右视频", options.videoOnRight) else null
     builder.setView(ScrollView(context).apply { addView(column) })
         .setNegativeButton("取消", null)
         .setNeutralButton("恢复默认") { _, _ -> Options().save(prefs) }
         .setPositiveButton("应用") { _, _ ->
             val margin = margins.findViewById<RadioButton>(margins.checkedRadioButtonId)?.tag as? Int ?: 16
-            Options(floating.isChecked, margin, compact.isChecked, reduced.isChecked, immersive.isChecked).save(prefs)
+            Options(floating.isChecked, margin, compact.isChecked, reduced.isChecked, immersive.isChecked,
+                videoOnRight?.isChecked ?: options.videoOnRight).save(prefs)
         }.show().apply {
             for (which in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)) {
                 getButton(which).setTextColor(accent)

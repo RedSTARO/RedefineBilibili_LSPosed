@@ -1,5 +1,8 @@
 package com.redstar.redefinebili.player
 
+// The status bar can be transiently visible over a portrait fullscreen video.
+internal fun isFullscreenMode(mode: String?) = mode == "VERTICAL_FULLSCREEN" || mode == "LANDSCAPE_FULLSCREEN"
+
 internal data class PlayerLayout(
     val backgroundHeight: Int,
     val shadeBottom: Int,

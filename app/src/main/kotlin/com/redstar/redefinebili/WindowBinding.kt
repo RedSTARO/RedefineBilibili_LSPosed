@@ -15,7 +15,9 @@ import android.widget.LinearLayout
 import com.redstar.redefinebili.navigation.DockTouchDelegate
 import com.redstar.redefinebili.navigation.HostDock
 import com.redstar.redefinebili.player.DetailViews
+import com.redstar.redefinebili.player.FullscreenPlayer
 import com.redstar.redefinebili.player.ImmersivePlayer
+import com.redstar.redefinebili.player.SplitPlayer
 
 internal const val LOG_TAG = "RedefineBili"
 
@@ -159,18 +161,25 @@ internal fun Activity.canImmerse(safe: SafeArea): Boolean {
 }
 
 /** Match a small, observed hierarchy, not a translated label, virtual node or adapter position. */
-internal class HostViews(private val page: Activity, private val build: Long) : PageViews {
+internal class HostViews(
+    private val page: Activity,
+    private val build: Long,
+    private val ids: MutableMap<String, Int> = HashMap(),
+) : PageViews {
     private val decor = page.window.decorView
     private val home = page.javaClass.name == MAIN
     private var dock: HostDock? = null
     private var player: ImmersivePlayer? = null
+    private var split: SplitPlayer? = null
     private var reportedVideoEdge = false
-    internal val immersiveActive: Boolean get() = player?.isApplied == true
-    internal val videoEdgeActive: Boolean get() = player?.isVideoEdgeToEdge == true
+    internal val immersiveActive: Boolean get() = player?.isApplied == true || split?.isApplied == true
+    internal val videoEdgeActive: Boolean get() = player?.isVideoEdgeToEdge == true || split?.isApplied == true
     private var primary: ViewGroup? = null
     private var secondary: View? = null
     private var attempts = 0
-    private val ids = HashMap<String, Int>()
+    private val fullscreen = if (!home && build == BUILD_924) {
+        FullscreenPlayer(decor, id("control_container"))
+    } else null
     private var options: Options? = null
     private var rowInfo = "unresolved"
     private var stall: String? = null
@@ -264,10 +273,33 @@ internal class HostViews(private val page: Activity, private val build: Long) : 
 
     override fun update(options: Options, safe: SafeArea) {
         this.options = options
+        // Check the actual mode before the portrait/insets gate: swiping down in vertical
+        // fullscreen makes the status icons visible, but must never reinstall the inline shade.
+        if (fullscreen?.update() == true) {
+            player?.restore(fullscreen = true)
+            split?.restore(fullscreen = true)
+            return
+        }
+        // Theseus swaps two cached setContentView roots on fold/unfold. Rebind the actual
+        // large layout independently of the portrait resolver's initial attachment budget.
+        if (split?.attached == false) {
+            split?.restore()
+            split = null
+        }
+        if (!home && build == BUILD_924 && decor.width > decor.height &&
+            !page.isInMultiWindowMode && !page.isInPictureInPictureMode &&
+            (options.immersive || options.videoOnRight)) {
+            player?.restore()
+            if (split == null) split = SplitPlayer.bind(page.window, ::id)
+            split?.update(options, safe)
+            attempts = 0
+            return
+        }
         if (if (home) !options.floating || safe.ime || safe.side > 0 else !options.immersive || !page.canImmerse(safe)) {
             restore()
             return
         }
+        split?.restore()
         if (primary != null && (primary?.rootView !== decor || secondary?.rootView !== decor)) {
             restore()
             primary = null
@@ -311,5 +343,6 @@ internal class HostViews(private val page: Activity, private val build: Long) : 
     override fun restore() {
         dock?.restore()
         player?.restore()
+        split?.restore()
     }
 }
