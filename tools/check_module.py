@@ -73,7 +73,8 @@ def verify(apk, dexdump):
                     continue
                 cls = match[1]
                 require(not cls.startswith(("io/github/libxposed/", "com/redstar/redefinebili/demo/",
-                                            "androidx/test/", "tv/danmaku/bili/")),
+                                            "androidx/test/", "org/robolectric/", "tv/danmaku/",
+                                            "com/bilibili/", "kntr/")),
                         f"Unexpected host, test or framework implementation class: {cls}")
                 if cls == ENTRY.replace(".", "/"):
                     found.add(cls)

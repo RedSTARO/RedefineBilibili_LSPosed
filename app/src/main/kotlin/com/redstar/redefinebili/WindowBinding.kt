@@ -178,7 +178,7 @@ internal class HostViews(
     private var secondary: View? = null
     private var attempts = 0
     private val fullscreen = if (!home && build == BUILD_924) {
-        FullscreenPlayer(decor, id("control_container"))
+        FullscreenPlayer(decor, id("control_container"), id("bbplayer_fullscreen_back"), ::detailShadow)
     } else null
     private var options: Options? = null
     private var rowInfo = "unresolved"
@@ -199,6 +199,16 @@ internal class HostViews(
     private fun find(name: String, root: View = decor): View? {
         val id = id(name)
         return if (id == 0) null else root.findViewById(id)
+    }
+
+    // theseus_united_video_details also places a 65dp gradient *beside* the ordinary toolbar.
+    // It can outlive that toolbar during a transition, independently of the fullscreen widget.
+    private fun detailShadow(): View? {
+        val panel = find("collapsing_toolbar") as? ViewGroup ?: return null
+        if (panel.javaClass.name != "com.bilibili.ship.theseus.united.widget.LockableCollapsingToolbarLayout") return null
+        val row = find("nav_top_bar", panel) ?: return null
+        if (row.parent !== panel || row.javaClass.name != "com.bilibili.ship.theseus.united.widget.TouchAwareToolbar") return null
+        return find("shadow", panel)?.takeIf { it.parent === panel }
     }
 
     private fun resolveDock() {
@@ -275,7 +285,7 @@ internal class HostViews(
         this.options = options
         // Check the actual mode before the portrait/insets gate: swiping down in vertical
         // fullscreen makes the status icons visible, but must never reinstall the inline shade.
-        if (fullscreen?.update() == true) {
+        if (fullscreen?.update(options.clearFullscreenShade) == true) {
             player?.restore(fullscreen = true)
             split?.restore(fullscreen = true)
             return
@@ -348,6 +358,7 @@ internal class HostViews(
 
     override fun restore() {
         dock?.restore()
+        fullscreen?.restore()
         player?.restore()
         split?.restore()
     }

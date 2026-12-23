@@ -33,7 +33,7 @@ OFFICIAL_SHA = "640808d91a9b8c51efe9056a984cddba3a67a99e2509dce52eb6b91dc0c1d09d
 HOST_CERT = "93ba270f5521139ecafe4bb638ac5b1198bc548f62d9fd8f8580a079faf5910e"
 MODULE = "com.redstar.redefinebili"
 LABEL = "RedefineBili"
-RELEASE = "0.1.0"
+RELEASE = "0.2.0"
 HOST_FACTORY = "com.bilibili.lib.tribe.core.internal.TribeAppComponentFactory"
 BOOTSTRAP_FACTORY = "top.nkbe.npatch.metaloader.LSPAppComponentFactoryStub"
 ASSETS = "assets/npatch/"
@@ -275,7 +275,7 @@ def main():
     parser.add_argument("--profile", choices=tuple(PROFILES), default=DEFAULT_PROFILE,
                         help="Official 9.24.0 host with its original package ID (default)")
     parser.add_argument("--host", type=Path, help="Override the local host path; its pinned SHA-256 must still match")
-    parser.add_argument("--module", type=Path, default=WORK / "RedefineBili-0.1.0-module-release.apk")
+    parser.add_argument("--module", type=Path, default=WORK / f"RedefineBili-{RELEASE}-module-release.apk")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--keystore", type=Path, default=ROOT / ".local/signing/release.p12")
     parser.add_argument("--alias", default="redefinebili")

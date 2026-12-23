@@ -16,7 +16,7 @@ internal class ImmersivePlayer(
     private val decor = window.decorView
     private val detailPage = detail?.let { DetailPage(decor, player, controls, it) }
     private val location = IntArray(2)
-    private val status = PlayerStatusBar(window)
+    private val status = PlayerStatusBar(window, detail?.shadow)
     private var previousOffset = 0
     private var originalTranslation = 0f
     internal val isApplied: Boolean get() = status.isApplied
@@ -77,7 +77,7 @@ internal class ImmersivePlayer(
             solid.color
         }
         val edgeInset = if (detailPage != null && top == 0) topInsetPx else 0
-        if (!status.show(0, decor.width, layout.shadeBottom, layout.backgroundHeight, color, edgeInset)) return false
+        if (!status.show(layout.backgroundHeight, color, edgeInset)) return false
         if (previousOffset != layout.controlsOffset) {
             if (previousOffset == 0) originalTranslation = controls.translationY
             previousOffset = layout.controlsOffset

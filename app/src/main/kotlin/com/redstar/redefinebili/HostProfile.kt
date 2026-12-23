@@ -7,7 +7,7 @@ internal const val INTEGRATED_BILI = "com.redstar.redefinebili.bili"
 internal const val MAIN = "tv.danmaku.bili.MainActivityV2"
 internal const val DETAILS = "com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity"
 internal const val BUILD_924 = 9_240_300L
-internal const val MODULE_VERSION = "0.1.0"
+internal const val MODULE_VERSION = "0.2.0"
 
 /** The renamed test fixture and other applications are never module hosts. */
 internal fun inScope(owner: String?, process: String?, first: Boolean) =

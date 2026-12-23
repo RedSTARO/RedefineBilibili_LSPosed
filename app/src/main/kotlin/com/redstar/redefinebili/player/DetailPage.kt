@@ -3,6 +3,8 @@ package com.redstar.redefinebili.player
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Only supplied by the adapter recognizing the 9.24 Theseus phone page. */
 internal class DetailViews(
@@ -32,7 +34,9 @@ internal class DetailPage(
     private var gap: StatusGap? = null
     private var allowInsetReplay = false
     private var refused = false
-    private var height = 0
+    private val maxControlExtension = (51 * decor.resources.displayMetrics.density).roundToInt()
+    private var lastAlignedHeight = 0
+    private var resizePending = false
     private var renderer: View? = null
     private var transport: View? = null
     private var shadowOffset = 0
@@ -62,8 +66,7 @@ internal class DetailPage(
             !header.fills(header.height) || !collapsing.fills(header.height) ||
             toolbar.translationY != previousOffset.toFloat() || toolbar.top != 0 || toolbar.left != 0 ||
             toolbar.width != decor.width || toolbar.height <= 0 || toolbar.height + inset > header.height ||
-            !views.round.fills(root.height - header.height, header.height) ||
-            (previous != null && height != header.height)
+            !views.round.fills(root.height - header.height, header.height)
         ) return reject("page geometry") {
             " origin=$origin inset=$inset root=${root.height} decor=${decor.height} " +
                 "header=${header.top},${header.height} round=${views.round.top},${views.round.height} " +
@@ -81,14 +84,28 @@ internal class DetailPage(
             if (source !is StatusGap || !source.sameReservation(previous)) return reject("host replaced top spacing")
             allowInsetReplay = false
         }
-        if (previous == null && (transport?.rootView !== decor || renderer?.rootView !== decor)) {
+        if (transport?.rootView !== decor || renderer?.rootView !== decor) {
             // Player internals arrive asynchronously, after the host has already laid out its tabs.
             transport = views.video.findViewById<View>(views.controlId) ?: return waiting("transport")
             budget = 80
             renderer = findRenderer(views.video) ?: return waiting("renderer")
         }
-        if (!aligned(renderer, origin)) return reject("renderer geometry") { path(renderer) }
-        if (!aligned(transport, origin)) return reject("transport geometry") { path(transport) }
+        // Theseus recomputes the height cap from the new root height. For a tall clip the
+        // header can grow by exactly the reclaimed inset, keeping the comments in place.
+        // Validate the current viewport, not the previous frame's height or media ratio.
+        if (!alignedControls(origin) || !alignedPicture(origin)) {
+            // The header and the player layers are driven by separate layout callbacks. If
+            // one still has the last verified height, allow one traversal to catch up.
+            if (lease != null && !resizePending && lastAlignedHeight != header.height &&
+                (transport?.height == lastAlignedHeight || renderer?.height == lastAlignedHeight)) {
+                resizePending = true
+                root.requestLayout()
+                return DetailStage.WAITING
+            }
+            return reject("viewport geometry") { path(renderer) + path(transport) }
+        }
+        lastAlignedHeight = header.height
+        resizePending = false
         budget = 128
         if (unsafeTop(area, inset) || unsafeTop(header, inset) || unsafeTop(views.overlay, inset)) {
             return reject("unsafe top control")
@@ -101,7 +118,6 @@ internal class DetailPage(
                 shadow.height < toolbar.height || shadow.height + inset > header.height)) return reject("shadow geometry")
 
         if (source is StatusGap && lease == null) {
-            height = header.height
             gap = source
             source.remove()
             return DetailStage.WAITING
@@ -126,8 +142,33 @@ internal class DetailPage(
         return null
     }
 
-    private fun aligned(view: View?, y: Int): Boolean {
-        if (view == null || view.width != decor.width || view.height != header.height || !view.isShown) return false
+    private fun alignedControls(origin: Int): Boolean {
+        val view = transport ?: return false
+        if (view.width != decor.width || view.height != header.height || !view.isShown) return false
+        return anchored(view, origin)
+    }
+
+    private fun alignedPicture(origin: Int): Boolean {
+        val picture = renderer ?: return false
+        if (!picture.isShown || picture.width <= 0 || picture.height <= 0 || !picture.matrix.isIdentity) return false
+        // LayerControl may include a bottom action strip absent from LayerRender. A fitted
+        // surface can also be centered *inside* the render frame. Never remove that spacing.
+        val frame = picture.parent as? ViewGroup ?: return false
+        val bounds = if (frame.width == decor.width && header.height - frame.height in 0..maxControlExtension) {
+            if (picture.width > frame.width || picture.height > frame.height ||
+                (picture.width != frame.width && picture.height != frame.height) ||
+                abs(picture.left + picture.right - frame.width) > 1 ||
+                abs(picture.top + picture.bottom - frame.height) > 1) return false
+            frame
+        } else {
+            // Some versions attach the surface directly to the full-height player.
+            if (picture.width != decor.width || header.height - picture.height !in 0..maxControlExtension) return false
+            picture
+        }
+        return anchored(bounds, origin)
+    }
+
+    private fun anchored(view: View, origin: Int): Boolean {
         var node: View = view
         while (node !== views.video) {
             if (!node.matrix.isIdentity || node.width < view.width || node.height < view.height ||
@@ -135,12 +176,13 @@ internal class DetailPage(
             node = node.parent as? View ?: return false
         }
         view.getLocationInWindow(xy)
-        return xy[0] == 0 && xy[1] == y
+        return xy[0] == 0 && xy[1] == origin
     }
 
     private fun isPlayerFocusContainer(view: View): Boolean {
         if (view !is ViewGroup || view.width != decor.width) return false
-        if (view.childCount == 1 && view.getChildAt(0) === renderer && view.height == header.height) return true
+        if (view.childCount == 1 && view.getChildAt(0) === renderer &&
+            header.height - view.height in 0..maxControlExtension) return true
 
         // On return from fullscreen the player itself can keep focus. Match the full-size
         // parent of the measured controls only if it also contains the aligned surface.
@@ -190,7 +232,7 @@ internal class DetailPage(
 
     fun reject(reason: String = "window or toolbar", describe: () -> String = { "" }): DetailStage {
         trace(reason, describe = describe)
-        // If a requested remeasure changed the video dimensions, or the host took the gap back,
+        // If a requested remeasure broke viewport alignment, or the host took the gap back,
         // do not enter an apply / restore layout loop. Initial incomplete trees can still settle.
         if (gap != null) refused = true
         return DetailStage.UNSUPPORTED
@@ -200,6 +242,8 @@ internal class DetailPage(
         val previous = gap
         if (fullscreen || previous != null) allowInsetReplay = fullscreen
         gap = null
+        lastAlignedHeight = 0
+        resizePending = false
         renderer = null
         transport = null
         val shadow = views.shadow

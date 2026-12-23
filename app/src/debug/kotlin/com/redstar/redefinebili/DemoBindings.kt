@@ -1,6 +1,7 @@
 package com.redstar.redefinebili
 
 import android.app.Activity
+import android.graphics.drawable.GradientDrawable
 import android.view.View
 import android.view.ViewGroup
 import com.redstar.redefinebili.navigation.DockTouchDelegate
@@ -26,11 +27,18 @@ internal fun attachDemoDock(page: Activity, bar: ViewGroup): DockTouchDelegate {
 internal fun attachDemoPlayer(page: Activity, player: ViewGroup, controls: View) {
     WindowBinding(page, object : PageViews {
         private val immersive = ImmersivePlayer(page.window, player, controls)
+        private val originalShade = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x99000000.toInt(), 0))
         override fun update(options: Options, safe: SafeArea) {
-            if (options.immersive && player.tag != "fullscreen" && page.canImmerse(safe)) immersive.update(safe.top)
-            else restore()
+            val full = player.tag == "fullscreen"
+            val background = if (full && !options.clearFullscreenShade) originalShade else null
+            if (controls.background !== background) controls.background = background
+            if (options.immersive && !full && page.canImmerse(safe)) immersive.update(safe.top)
+            else immersive.restore()
         }
 
-        override fun restore() = immersive.restore()
+        override fun restore() {
+            if (controls.background === originalShade) controls.background = null
+            immersive.restore()
+        }
     }).start()
 }

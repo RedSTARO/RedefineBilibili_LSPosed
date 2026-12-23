@@ -5,7 +5,6 @@ internal fun isFullscreenMode(mode: String?) = mode == "VERTICAL_FULLSCREEN" || 
 
 internal data class PlayerLayout(
     val backgroundHeight: Int,
-    val shadeBottom: Int,
     val controlsOffset: Int,
 )
 
@@ -28,7 +27,6 @@ internal fun playerLayout(
     if ((!sibling && originalTop < playerTop) || controlsHeight > availableBottom - safeTop) return null
     return PlayerLayout(
         backgroundHeight = playerTop,
-        shadeBottom = topInset + minOf(topInset / 3, controlsHeight / 4),
         controlsOffset = safeTop - originalTop,
     )
 }
