@@ -1,10 +1,10 @@
 # NPatch 本机集成 · B 站 ARM64
 
-集成版桌面名称 **RedefineBili**，只内嵌本项目 Release 模块 `com.redstar.redefinebili`，以 NPatch Integrated 模式加载，不依赖管理器或 Root，不是 B 站官方发行。默认采用下列 9.24.0 并存方案。首启协议由使用者自行处理。
+集成版桌面名称 **RedefineBili**，只内嵌本项目 Release 模块 `com.redstar.redefinebili`，以 NPatch Integrated 模式加载，不依赖管理器或 Root，不是 B 站官方发行。首启协议由使用者自行处理。
 
-## 9.24.0 并存版固定输入
+## 9.24.0 原包名版固定输入
 
-默认 `official-coexist` 的安装 ID 是 `com.redstar.redefinebili.bili`，独立签名，不覆盖 `tv.danmaku.bili`，不继承原版数据。
+当前脚本只提供 `official-original`，安装 ID **`tv.danmaku.bili`**。与官方版同包名、不同签名，**不能并存，也不能覆盖安装官方版**。请使用未安装冲突包的专用测试设备，不要为测试卸载原版或清空数据。
 
 | 输入 | 要求 |
 |---|---|
@@ -22,26 +22,26 @@
 ```bash
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 mkdir -p .local/integration
-module=.local/integration/RedefineBili-0.1.0-module-release.apk
+module=.local/integration/RedefineBili-0.2.0-module-release.apk
+apk=.local/integration/RedefineBili-0.2.0-Bili-9.24.0-arm64.apk
 python3 tools/check_module.py app/build/outputs/apk/release/app-release-unsigned.apk
 "$JAVA_HOME/bin/java" -jar "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" sign \
   --ks .local/signing/release.p12 --ks-key-alias redefinebili \
   --ks-pass env:REDEFINEBILI_STORE_PASS --key-pass env:REDEFINEBILI_STORE_PASS \
   --v4-signing-enabled false --out "$module" app/build/outputs/apk/release/app-release-unsigned.apk
-python3 tools/pack_entry.py --module "$module" \
-  --output .local/integration/RedefineBili-0.1.0-Bili-9.24.0-arm64.apk
+python3 tools/pack_entry.py --module "$module" --output "$apk"
 unset REDEFINEBILI_STORE_PASS
 ```
 
-打包前检查确切版本、原签及安装 ID，核对 API 102 入口、作用域、组件和定义类名冲突。打包后检验外包签名、引导配置、唯一的内嵌模块、原始 APK 和宿主 DEX 内容、对齐及清单隔离。自有权限、已注册的 Provider 和任务归属与原包分开；不改 `<queries>` 下的声明。默认不覆盖结果，复测同路径须显式传 `--overwrite`。脚本不执行安装、联网下载或设备修改。
+打包前检查确切版本、原签及安装 ID，核对 API 102 入口、作用域、组件和定义类名冲突。打包后检验外包签名、引导配置、唯一的内嵌模块、原始 APK 和宿主 DEX 内容、对齐及清单。宿主的权限、Provider 和任务归属沿用原包声明，不做并存隔离。默认不覆盖结果，复测同路径须显式传 `--overwrite`。脚本不执行安装、联网下载或设备修改。
 
 ## 指定设备验收
 
-在有权测试的解锁 ARM64 设备上，先核对成功输出的包名、证书与摘要，再手动安装独立测试包。首装不用 `-r`；仅更新同一集成版时使用 `-r`。不卸载原版或清理用户数据。
+仅在获授权的专用 ARM64 测试设备上执行。确认 `TEST_SERIAL`、上一步输出的 `apk` 路径、包名、证书与摘要。以下为首装；仅更新签名一致的集成测试版时使用 `-r`。如发现其他签名的同名包，请停止。
 
 ```bash
-adb -s "$TEST_SERIAL" install --user 0 .local/integration/RedefineBili-0.1.0-Bili-9.24.0-arm64.apk
-python3 tools/check_startup.py -s "$TEST_SERIAL"
+adb -s "${TEST_SERIAL:?}" install --user 0 "${apk:?}"
+python3 tools/check_startup.py -s "$TEST_SERIAL" --apk "$apk"
 ```
 
-冷启动脚本只重启集成包，核对启动 ID、10 秒同一主进程、窗口焦点、同次日志的 NPatch 内嵌模式和模块版本。**通过不代表已进入首页**，首次启动可能仍显示协议页。窗口验收：在「首页 → 关注 → 会员购 → 首页」切换，检查原生底栏边距、选中态和滚动区末尾；长按桌面 **RedefineBili → 模块设置** 对比开与关。打开普通竖屏视频时，请对比**视频画面**是否进入状态栏下方，不把背景颜色变化计为画面生效；同时检查状态图标、返回／更多按钮和进度条位置。[设备记录](DEVICE.md)列出已验证项目。发布或分享第三方宿主及集成 APK 需要另行授权，仓库只保留模块源码和本地构建工具。
+冷启动脚本先比对已安装 APK 和 `--apk` 的 SHA-256，一致后才重启集成包，核对启动 ID、10 秒同一主进程、窗口焦点、同次日志的 NPatch 内嵌模式和模块版本。**通过不代表已进入首页**，首次启动可能仍显示协议页。漫游增强关闭时，在「首页 → 关注 → 会员购 → 首页」切换，检查原生底栏边距、选中态和滚动区末尾。普通竖屏请核对**视频画面**是否进入状态栏下方，不能只看背景颜色变化。横竖全屏与分组选项按[回归清单](ROAMING.md)验收。[旧版设备记录](DEVICE.md)不能替代本次实播。发布或分享第三方宿主及集成 APK 需要另行授权，仓库只保留模块源码和本地构建工具。

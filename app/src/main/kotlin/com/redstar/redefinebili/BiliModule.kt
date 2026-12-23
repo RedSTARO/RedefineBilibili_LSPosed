@@ -10,16 +10,20 @@ import android.os.Bundle
 import android.os.Process
 import android.util.Log
 import android.view.MotionEvent
+import com.redstar.redefinebili.navigation.DockTouchDelegate
+import com.redstar.redefinebili.roaming.RoamingHooks
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
 import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 import io.github.libxposed.api.error.XposedFrameworkError
-import com.redstar.redefinebili.navigation.DockTouchDelegate
+import java.lang.reflect.Constructor
 
 /** The framework API is compileOnly. Keep all references here, outside the standalone preview. */
 class BiliModule : XposedModule() {
     private var process: String? = null
     private var registered = false
+    // SharedPreferences holds listeners weakly. Keep it alive for the lifetime of the host process.
+    private var roaming: RoamingHooks? = null
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         if (!param.isSystemServer) process = param.processName
@@ -44,10 +48,11 @@ class BiliModule : XposedModule() {
                     val installed = optional("application") { pages.install(app) }
                     if (installed == true) {
                         optional("module identity") {
-                        Log.i(LOG_TAG, "module=$MODULE_VERSION host=${pages.hostVersion} " +
-                            "target=${app.applicationInfo.targetSdkVersion} sdk=${Build.VERSION.SDK_INT} " +
-                            "process64=${Process.is64Bit()} framework=$frameworkName/$frameworkVersion")
-                    }
+                            Log.i(LOG_TAG, "module=$MODULE_VERSION host=${pages.hostVersion} " +
+                                "target=${app.applicationInfo.targetSdkVersion} sdk=${Build.VERSION.SDK_INT} " +
+                                "process64=${Process.is64Bit()} framework=$frameworkName/$frameworkVersion")
+                        }
+                        if (pages.build == BUILD_924) register("roaming") { installRoaming(loader, app) }
                         // Mirror the sibling module: publish the long-press settings entry at creation.
                         optional("settings shortcut") { pages.launcher(app)?.let { SettingsEntry.publish(app, it) } }
                     }
@@ -99,6 +104,22 @@ class BiliModule : XposedModule() {
         }
     }
 
+    private fun installRoaming(loader: ClassLoader, app: Application) {
+        if (roaming != null) return
+        val adapters = RoamingHooks(loader) { target, adapter ->
+            register("enhancement ${target.name}") {
+                val constructor = target is Constructor<*>
+                hook(target).intercept { call ->
+                    adapter.call(if (constructor) null else call.thisObject, call.args) { args ->
+                        if (args == null) call.proceed() else call.proceed(args)
+                    }
+                }
+            }
+        }
+        roaming = adapters
+        adapters.start(app.preferences())
+    }
+
     private fun register(name: String, install: () -> Unit) {
         try {
             optional(name, install)
@@ -109,7 +130,8 @@ class BiliModule : XposedModule() {
 }
 
 private class HostPages(private val owner: String, private val processName: String) : Application.ActivityLifecycleCallbacks {
-    private var build = 0L
+    var build = 0L
+        private set
     var installed = false
         private set
     var hostVersion: String? = null

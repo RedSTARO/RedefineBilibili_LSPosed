@@ -1,5 +1,53 @@
 # 0.1.0 设备记录 · 2026-12-18
 
+## 2026-12-21 0.2.0 全功能实机回归 · 198.18.0.1:34731
+
+测试设备 `198.18.0.1:34731` 与 `10.209.30.125:5555`、`emulator-5554` 为同一台 23116PN5BC（shennong，Android 17 / API 37，序列 e2def17）。该设备有两项与本记录相关的系统行为：`activityTimeoutWM=10000`（无用户活动 10 秒即息屏，与 `screen_off_timeout` 无关）与 MIUI GreezeManager 冻结（新进程创建后约 4 秒 trapped，主线程 deferred，插桩启动被挂起）。本轮临时将 `screen_off_timeout` 调至 1800000、`adaptive_sleep` 调 0（结束恢复 600000 / 1），并为预览包加 deviceidle 白名单与 `RUN_IN_BACKGROUND`/`RUN_ANY_IN_BACKGROUND` appops。PIN 041227 用于解锁。
+
+### 工程回归（主机侧）
+
+| 项 | 结果 |
+|---|---|
+| Gradle 全量构建 | BUILD SUCCESSFUL（JVM 单测、Lint、Debug、AndroidTest、Release）。 |
+| JVM 单测 | 94/94，0 失败 0 跳过。 |
+| 打包工具测试 | `python3 -B -m unittest discover -s tools` 10/10。 |
+| Lint | 0 错误、6 警告（Gradle/依赖版本三条、两个自绘 View 构造器、一处 setText 文案），与既有基线同族。 |
+| `tools/check_module.py` | 未签名 Release 与已签名模块均通过（API 102 元数据、作用域、无组件/权限）。 |
+| 产物一致性 | 新构建 Release 与 `.local/integration/RedefineBili-0.2.0-module-release.apk` 的 classes.dex SHA-256 一致；模块与集成包同证书（CN=RedefineBili Local Test，证书 SHA-256 `3bae2de0…b66`）。 |
+| 集成版安装 | `RedefineBili-0.2.0-Bili-9.24.0-arm64.apk`（SHA-256 `8f82556b…0d9`）以 `-r` 更新 `tv.danmaku.bili` 槽位（原 0.1.0 集成版同证书）；设备端摘要与本地件一致。 |
+| `tools/check_startup.py` | PASS：pid 存活、10 秒前台获焦、`module=0.2.0 host=9.24.0/9240300`、NPatch 内嵌、无管理器。 |
+
+### 插桩测试（androidTest，19 项）
+
+设备约束使单遍全跑不稳定：失败项全部为 `startActivitySync` 45 秒启动超时（主线程 deferred 或 MIUI 转换竞争），**无断言失败**。最佳单遍 10/19（`run 7`）。按 Activity 类型分两遍后全过：
+
+| 遍 | 内容 | 结果 |
+|---|---|---|
+| A | WindowTest 3 项 Demo 用例 + DockFollowTest + HostDockTransitionTest | OK (10 tests) |
+| B | WindowTest 2 项 Player 用例 + DetailPageTest 7 项 | OK (9 tests) |
+
+保活循环须与被测启动目标同类（A 遍投 DemoActivity、B 遍投 PlayerActivity）且不在等待窗口内混投异类 Activity，否则 MIUI 转换管理器使跨类启动挂起；`cmd greezer thaw` 可解冻但不释放已挂起的启动请求。
+
+### 预览包（debug）界面回归
+
+- `tools/check_preview.py` 全通过：3–6 项 × 有无发布共 8 布局、选中与角标、取消发布、关闭/重开悬浮栏与 8/16/24 dp 边距（42/0/63/42 px）、重启持久化、播放预览与全屏往返、开关独立与持久化。
+- `journeys/preview-settings.xml`：步骤 1–4 通过；步骤 5 失败（设置面板打开时点底栏被"外部取消"消费，选中态不变；面板关闭后同点正确选中收藏）；步骤 6 未评估（主面板按钮为恢复默认/取消/应用，无「确定」）。见 [journeys/preview-settings-results.md](../journeys/preview-settings-results.md)。
+
+### 集成版功能实机验证
+
+| 场景 | 结果 |
+|---|---|
+| 设置入口 | 快捷方式 Intent 投递 `MainActivityV2` 弹出三组设置；四主开关默认值正确（悬浮/沉浸/去渐变开、漫游关）。 |
+| 悬浮底栏开关 | 开：点击行 `(42,2253)–(1038,2379)`、胶囊悬浮；关：`(0,2274)–(1080,2400)` 原生全宽；重开恢复。与 0.1.0 记录同几何。 |
+| 播放器状态栏沉浸（实播 A/B） | 开：视频像素出现在状态栏带内（y=60 处 `(900,60)` 为亮色 `(232,232,232)`）；关：黑色状态栏带、画面自 y≈126 起。开关有可见差异，实播验收通过。 |
+| 去除全屏顶部渐变 | 横屏全屏 `ROTATION_90` 正常；控件齐全（顶部返回/点赞/分享/更多，底部进度条、弹幕输入、倍速）。开与关在被测明亮片源上顶部均无渐变压暗——该宿主状态下两种开关无可见差异（新版控制器顶部背景可为空），记为观察项而非失败。 |
+| 漫游增强 | 总开关开→出现分组行与「· 已选 N 项」计数；首页与开屏 8 项、视频详情 10 项与候选表一致且初次无预选项；勾选两项→确定→应用→**重启客户端后总开关与两项勾选均持久**；重置本组清空计数；恢复默认回到全默认（漫游关）。 |
+| 实播稳定性 | 两个公开视频均正常起播与控件可用；详情页内容区多次「页面加载失败，请重试」（信息流/评论加载网络抖动），播放不受影响。与 12-20 记录相比播放失败未复现。 |
+
+### 本轮未验收
+
+宽屏换边（本机竖屏手机不触发）、TalkBack、深浅色与大字体、分屏/画中画/三键导航、16 种开关组合全矩阵（仅单项与持久化抽查）、原签环境与其他宿主版本。证据截图见 `.local/test-2026-12-21/`。
+
 ## 2026-12-21 实机回归 · 桌面长按设置入口与悬浮底栏
 
 用户指定实机 `10.209.30.125:5555`（shennong，23116PN5BC，Android 17 / API 37，arm64-v8a，1080 × 2400、420 dpi）。将其 `tv.danmaku.bili` 槽位更新为最新 official-original 集成版：模块 `RedefineBili-0.1.0-module-release.apk` SHA-256 `eabac2bb5a7993837e38918d0279b519858c84374f055b232c526e88e7ffaf25`，集成包 `RedefineBili-0.1.0-Bili-9.24.0-arm64.apk` SHA-256 `09134938b9ee4f774c7802097b3ed00c8ee8e0ef87dc2ae2c365a074474d6688`。原 9.24.0 官方件（数据 11K、未登录）先卸载再装集成版，桌面标签变为 **RedefineBili**。

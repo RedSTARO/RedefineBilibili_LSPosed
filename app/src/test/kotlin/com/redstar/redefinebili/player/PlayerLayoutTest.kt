@@ -16,19 +16,19 @@ class PlayerLayoutTest {
     }
 
     @Test fun flushPlayerMovesOnlyTheControlRow() {
-        assertEquals(PlayerLayout(0, 40, 30), playerLayout(30, 0, 200, 0, 52, 0))
-        assertEquals(PlayerLayout(0, 40, 18), playerLayout(30, 0, 200, 12, 52, 0))
-        assertEquals(PlayerLayout(0, 40, 0), playerLayout(30, 0, 200, 36, 52, 0))
+        assertEquals(PlayerLayout(0, 30), playerLayout(30, 0, 200, 0, 52, 0))
+        assertEquals(PlayerLayout(0, 18), playerLayout(30, 0, 200, 12, 52, 0))
+        assertEquals(PlayerLayout(0, 0), playerLayout(30, 0, 200, 36, 52, 0))
     }
 
     @Test fun singleStatusGapExtendsTheBackgroundWithoutMovingContent() {
-        assertEquals(PlayerLayout(30, 40, 0), playerLayout(30, 30, 200, 30, 52, 0))
-        assertEquals(PlayerLayout(29, 40, 1), playerLayout(30, 29, 200, 29, 52, 0))
-        assertEquals(PlayerLayout(31, 40, 0), playerLayout(30, 31, 200, 31, 52, 0))
+        assertEquals(PlayerLayout(30, 0), playerLayout(30, 30, 200, 30, 52, 0))
+        assertEquals(PlayerLayout(29, 1), playerLayout(30, 29, 200, 29, 52, 0))
+        assertEquals(PlayerLayout(31, 0), playerLayout(30, 31, 200, 31, 52, 0))
     }
 
     @Test fun siblingAppBarCanStartAboveTheVideoButMustHaveRoomForTouches() {
-        val expected = PlayerLayout(30, 40, 30)
+        val expected = PlayerLayout(30, 30)
         assertEquals(expected, playerLayout(30, 30, 82, 0, 52, 0, sibling = true))
         assertEquals(expected, playerLayout(30, 30, 82, 30, 52, 30, sibling = true))
         assertNull(playerLayout(30, 30, 81, 0, 52, 0, sibling = true))

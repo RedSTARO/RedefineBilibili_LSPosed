@@ -21,11 +21,12 @@ internal class SplitPlayer private constructor(
     private val video: FrameLayout,
     private val panel: FrameLayout,
     private val toolbar: View,
+    shadow: View?,
     private val details: ViewGroup,
     private val overlay: FrameLayout,
 ) {
     private val decor = window.decorView
-    private val status = PlayerStatusBar(window)
+    private val status = PlayerStatusBar(window, shadow)
     private val xy = IntArray(2)
     private val toolbarFrame = toolbar.layoutParams as? FrameLayout.LayoutParams
     private var toolbarLeft = 0
@@ -75,10 +76,10 @@ internal class SplitPlayer private constructor(
             rejected = false
             return
         }
-        if (!rejected) updateTop(safe.top, left, right)
+        if (!rejected) updateTop(safe.top)
     }
 
-    private fun updateTop(safeTop: Int, left: Int, right: Int) {
+    private fun updateTop(safeTop: Int) {
         val current = top
         if (current != null && (current.inset != safeTop || current.paddingChanged())) {
             // The host may dispatch the new orientation's padding after attaching the root.
@@ -109,15 +110,11 @@ internal class SplitPlayer private constructor(
             if (!space.available()) return
             top = space
             space.apply()
-            return // Only draw the shade once the player actually reaches the edge.
+            return // Wait for both panes to reach the edge before clearing the status background.
         }
-        val fade = minOf(inset / 3, toolbar.height / 4)
-        // Android uses one icon color for both panes. Dark comments need no scrim; on a
-        // light theme extend the same contrast protection over the adjacent status icons.
-        val coverBoth = lightDetails()
-        val shadeLeft = if (coverBoth) xy[0] else left
-        val shadeRight = if (coverBoth) xy[0] + root.width else right
-        if (!status.show(shadeLeft, shadeRight, inset + fade, edgeInset = inset)) rejectTop()
+        // Android uses a single icon style for both panes. Follow the stable comments theme
+        // rather than sampling or darkening any part of the video.
+        if (!status.show(edgeInset = inset, light = lightDetails())) rejectTop()
     }
 
     private fun lightDetails(): Boolean {
@@ -250,7 +247,8 @@ internal class SplitPlayer private constructor(
             val toolbar = panel.findViewById<View>(id("nav_top_bar")) ?: return null
             if (video.parent !== area || toolbar.parent !== panel ||
                 toolbar.javaClass.name != "com.bilibili.magicasakura.widgets.TintToolbar") return null
-            return SplitPlayer(window, content, root, area, video, panel, toolbar, details, overlay)
+            val shadow = panel.findViewById<View>(id("shadow"))?.takeIf { it.parent === panel }
+            return SplitPlayer(window, content, root, area, video, panel, toolbar, shadow, details, overlay)
         }
     }
 }

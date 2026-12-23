@@ -1,0 +1,1442 @@
+{
+  "scope": "2026-12-22 · Android 17 API 37 · RedefineBili 0.2.0 / Bili 9.24.0 (9240300) · NPatch v1.0.7",
+  "reading": "业务效果见 live_evidence；仪器测试在隔离进程中运行，不能按宿主端到端通过计数。坐标单位 px。竖屏过滤统计以 desc 文字为准，省略无效的图标计数。",
+  "integrated_apk_sha256": "a74b9a84f5ac9ebee8eac4d20270930c1de93854785f5990fdfab5c5fc9f6618",
+  "cold_checks": [
+    "首装进程切换，无匹配退出记录",
+    "同 PID 前台 10 秒通过",
+    "恢复默认后同 PID 前台 10 秒通过"
+  ],
+  "original_android_junit_runner": {
+    "passed": 1,
+    "launch_timeout": 9,
+    "not_completed": 9,
+    "stop": "锁屏后主动终止"
+  },
+  "live_summary": {
+    "部分": 2,
+    "实测": 4,
+    "夹具": 32,
+    "待核": 1
+  },
+  "flags": [
+    "启用悬浮底栏",
+    "播放器状态栏沉浸",
+    "去除全屏顶部渐变",
+    "启用漫游增强"
+  ],
+  "host_roundtrips": [
+    {
+      "applied": "0110",
+      "read": "0110",
+      "left_px": 0
+    },
+    {
+      "applied": "0010",
+      "read": "0010",
+      "left_px": 0
+    },
+    {
+      "applied": "1010",
+      "read": "1010",
+      "left_px": 42
+    },
+    {
+      "applied": "1000",
+      "read": "1000",
+      "left_px": 42
+    },
+    {
+      "applied": "0000",
+      "read": "0000",
+      "left_px": 0
+    },
+    {
+      "applied": "0100",
+      "read": "0100",
+      "left_px": 0
+    },
+    {
+      "applied": "1100",
+      "read": "1100",
+      "left_px": 42
+    },
+    {
+      "applied": "1101",
+      "read": "1101",
+      "left_px": 42
+    },
+    {
+      "applied": "0101",
+      "read": "0101",
+      "left_px": 0
+    },
+    {
+      "applied": "0001",
+      "read": "0001",
+      "left_px": 0
+    },
+    {
+      "applied": "1001",
+      "read": "1001",
+      "left_px": 42
+    },
+    {
+      "applied": "1011",
+      "read": "1011",
+      "left_px": 42
+    },
+    {
+      "applied": "0011",
+      "read": "0011",
+      "left_px": 0
+    },
+    {
+      "applied": "0111",
+      "read": "0111",
+      "left_px": 0
+    },
+    {
+      "applied": "1111",
+      "read": "1111",
+      "left_px": 42
+    },
+    {
+      "applied": "1110",
+      "read": "1110",
+      "left_px": 42
+    }
+  ],
+  "enhancements": [
+    {
+      "no": 1,
+      "group": "HOME",
+      "option": "SHOWING_BOTTOM_ITEMS",
+      "label": "精简底栏，保留首页、动态和我的",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "部分"
+    },
+    {
+      "no": 2,
+      "group": "HOME",
+      "option": "CUSTOMIZE_HOME_TAB",
+      "label": "隐藏韩综和其他扩展分页",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "实测"
+    },
+    {
+      "no": 3,
+      "group": "HOME",
+      "option": "ADD_BANGUMI",
+      "label": "补回追番分页",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 4,
+      "group": "HOME",
+      "option": "ADD_MOVIE",
+      "label": "补回影视分页",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 5,
+      "group": "HOME",
+      "option": "PURIFY_GAME",
+      "label": "隐藏游戏中心入口",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "实测"
+    },
+    {
+      "no": 6,
+      "group": "HOME",
+      "option": "BLOCK_TOP_ACTIVITY",
+      "label": "隐藏首页顶部活动",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 7,
+      "group": "HOME",
+      "option": "BLOCK_RECOMMEND_GUIDANCE",
+      "label": "隐藏个性化推荐引导",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 8,
+      "group": "HOME",
+      "option": "PURIFY_SPLASH",
+      "label": "精简开屏展示",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 9,
+      "group": "FEED",
+      "option": "FEED_ADVERTISEMENT",
+      "label": "过滤推荐广告",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 10,
+      "group": "FEED",
+      "option": "FEED_BANNER",
+      "label": "过滤推荐横幅",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 11,
+      "group": "FEED",
+      "option": "FEED_GAME",
+      "label": "过滤游戏卡片",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 12,
+      "group": "FEED",
+      "option": "FEED_VERTICAL",
+      "label": "过滤竖屏视频",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "实测"
+    },
+    {
+      "no": 13,
+      "group": "FEED",
+      "option": "FEED_BANGUMI",
+      "label": "过滤番剧卡片",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 14,
+      "group": "FEED",
+      "option": "FEED_LIVE",
+      "label": "过滤直播卡片",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 15,
+      "group": "FEED",
+      "option": "FEED_KEYWORDS",
+      "label": "按标题或 UP 主过滤推荐",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "部分"
+    },
+    {
+      "no": 16,
+      "group": "FEED",
+      "option": "PURIFY_CITY",
+      "label": "隐藏动态同城页",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 17,
+      "group": "FEED",
+      "option": "PURIFY_CAMPUS",
+      "label": "隐藏动态校园页",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 18,
+      "group": "FEED",
+      "option": "HIDE_LIVE_BANNER",
+      "label": "隐藏直播首页静态横幅和直播间普通轮播",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 19,
+      "group": "DETAIL",
+      "option": "BLOCK_ACTIVITY_LABEL",
+      "label": "隐藏简介活动标签",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 20,
+      "group": "DETAIL",
+      "option": "BLOCK_ACTIVITY_TAB",
+      "label": "隐藏活动分页",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 21,
+      "group": "DETAIL",
+      "option": "BLOCK_LIVE_ORDER",
+      "label": "隐藏直播预约横幅",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 22,
+      "group": "DETAIL",
+      "option": "BLOCK_DM_FEEDBACK",
+      "label": "隐藏弹幕氛围反馈",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 23,
+      "group": "DETAIL",
+      "option": "BLOCK_FAN_GUIDE",
+      "label": "隐藏关注引导",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 24,
+      "group": "DETAIL",
+      "option": "REMOVE_ELEC_BUTTON",
+      "label": "隐藏充电按钮",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 25,
+      "group": "DETAIL",
+      "option": "BLOCK_UP_RCMD_ADS",
+      "label": "隐藏 UP 主推荐广告浮层和弹幕",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 26,
+      "group": "DETAIL",
+      "option": "BLOCK_BANGUMI_PAGE_ADS",
+      "label": "隐藏番剧活动推广入口",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 27,
+      "group": "DETAIL",
+      "option": "BLOCK_PLAY_PAUSE_AD",
+      "label": "隐藏暂停页广告",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 28,
+      "group": "DETAIL",
+      "option": "OLD_FAV",
+      "label": "点按收藏时选择收藏夹",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 29,
+      "group": "PLAYBACK",
+      "option": "REPLACE_STORY_VIDEO",
+      "label": "用普通播放器打开竖屏视频",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "实测"
+    },
+    {
+      "no": 30,
+      "group": "PLAYBACK",
+      "option": "HALF_SCREEN_QUALITY",
+      "label": "半屏起播跟随已选全屏画质",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 31,
+      "group": "PLAYBACK",
+      "option": "DISABLE_P2P_UPLOAD",
+      "label": "关闭播放器 P2P 上传和直播互传",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 32,
+      "group": "PLAYBACK",
+      "option": "DEFAULT_PLAYBACK_SPEED",
+      "label": "设置默认播放倍速",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "待核"
+    },
+    {
+      "no": 33,
+      "group": "PLAYBACK",
+      "option": "SUBTITLE_LARGE",
+      "label": "使用大字号字幕",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 34,
+      "group": "PLAYBACK",
+      "option": "SUBTITLE_REMOVE_BG",
+      "label": "隐藏字幕背景（新版播放器）",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 35,
+      "group": "SHARE",
+      "option": "TIME_AIRBORNE",
+      "label": "支持分 P 视频评论时间点跳转",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 36,
+      "group": "SHARE",
+      "option": "NUMBER_FORMAT",
+      "label": "展开评论点赞和搜索用户卡片的数量",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 37,
+      "group": "SHARE",
+      "option": "ENABLE_AV",
+      "label": "有 AV 号时优先显示 AV 号",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 38,
+      "group": "SHARE",
+      "option": "PURIFY_SHARE",
+      "label": "去除分享链接中的追踪参数",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    },
+    {
+      "no": 39,
+      "group": "SHARE",
+      "option": "MINI_PROGRAM",
+      "label": "用普通网页链接代替小程序",
+      "checked_before_apply": true,
+      "read_after_restart": true,
+      "read_after_master_cycle": true,
+      "cleared_on_group_reset": true,
+      "live_evidence": "夹具"
+    }
+  ],
+  "observations": [
+    {
+      "tag": "dependencies",
+      "disabled": [
+        "紧凑样式",
+        "减少动态效果",
+        "8",
+        "16",
+        "24"
+      ],
+      "at_local": "2026-12-22T09:01:05+08:00"
+    },
+    {
+      "tag": "draft-cancel",
+      "saved": "1110",
+      "group_cancel": true,
+      "outer_cancel": true,
+      "at_local": "2026-12-22T09:01:41+08:00"
+    },
+    {
+      "tag": "D16",
+      "tabs": [
+        [
+          "直播",
+          0
+        ],
+        [
+          "推荐",
+          1
+        ],
+        [
+          "热门",
+          0
+        ],
+        [
+          "动画",
+          0
+        ],
+        [
+          "影视",
+          0
+        ],
+        [
+          "首页",
+          1
+        ],
+        [
+          "关注",
+          0
+        ],
+        [
+          "会员购",
+          0
+        ],
+        [
+          "我的",
+          0
+        ]
+      ],
+      "bounds": [
+        [
+          "bottom_navigation",
+          [
+            42,
+            2214,
+            1038,
+            2379
+          ]
+        ],
+        [
+          "container",
+          [
+            42,
+            2253,
+            1038,
+            2379
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:02:40+08:00"
+    },
+    {
+      "tag": "D0",
+      "tabs": [
+        [
+          "直播",
+          0
+        ],
+        [
+          "推荐",
+          1
+        ],
+        [
+          "热门",
+          0
+        ],
+        [
+          "动画",
+          0
+        ],
+        [
+          "影视",
+          0
+        ],
+        [
+          "首页",
+          1
+        ],
+        [
+          "关注",
+          0
+        ],
+        [
+          "会员购",
+          0
+        ],
+        [
+          "我的",
+          0
+        ]
+      ],
+      "bounds": [
+        [
+          "bottom_navigation",
+          [
+            0,
+            2235,
+            1080,
+            2400
+          ]
+        ],
+        [
+          "container",
+          [
+            0,
+            2274,
+            1080,
+            2400
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:02:46+08:00"
+    },
+    {
+      "tag": "D8",
+      "tabs": [
+        [
+          "直播",
+          0
+        ],
+        [
+          "推荐",
+          1
+        ],
+        [
+          "热门",
+          0
+        ],
+        [
+          "动画",
+          0
+        ],
+        [
+          "影视",
+          0
+        ],
+        [
+          "首页",
+          1
+        ],
+        [
+          "关注",
+          0
+        ],
+        [
+          "会员购",
+          0
+        ],
+        [
+          "我的",
+          0
+        ]
+      ],
+      "bounds": [
+        [
+          "bottom_navigation",
+          [
+            21,
+            2214,
+            1059,
+            2379
+          ]
+        ],
+        [
+          "container",
+          [
+            21,
+            2253,
+            1059,
+            2379
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:02:56+08:00"
+    },
+    {
+      "tag": "D24",
+      "tabs": [
+        [
+          "直播",
+          0
+        ],
+        [
+          "推荐",
+          1
+        ],
+        [
+          "热门",
+          0
+        ],
+        [
+          "动画",
+          0
+        ],
+        [
+          "影视",
+          0
+        ],
+        [
+          "首页",
+          1
+        ],
+        [
+          "关注",
+          0
+        ],
+        [
+          "会员购",
+          0
+        ],
+        [
+          "我的",
+          0
+        ]
+      ],
+      "bounds": [
+        [
+          "bottom_navigation",
+          [
+            63,
+            2214,
+            1017,
+            2379
+          ]
+        ],
+        [
+          "container",
+          [
+            63,
+            2253,
+            1017,
+            2379
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:03:04+08:00"
+    },
+    {
+      "tag": "Dcompact",
+      "tabs": [
+        [
+          "直播",
+          0
+        ],
+        [
+          "推荐",
+          1
+        ],
+        [
+          "热门",
+          0
+        ],
+        [
+          "动画",
+          0
+        ],
+        [
+          "影视",
+          0
+        ],
+        [
+          "首页",
+          1
+        ],
+        [
+          "关注",
+          0
+        ],
+        [
+          "会员购",
+          0
+        ],
+        [
+          "我的",
+          0
+        ]
+      ],
+      "bounds": [
+        [
+          "bottom_navigation",
+          [
+            21,
+            2214,
+            1059,
+            2379
+          ]
+        ],
+        [
+          "container",
+          [
+            21,
+            2253,
+            1059,
+            2379
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:04:59+08:00"
+    },
+    {
+      "tag": "video-story/170001",
+      "page": "StoryVideoActivity",
+      "labels": [
+        "点赞",
+        "评论",
+        "收藏",
+        "分享",
+        "全屏",
+        "返回",
+        "更多"
+      ],
+      "errors": 0,
+      "at_local": "2026-12-22T09:05:27+08:00"
+    },
+    {
+      "tag": "matrix-all",
+      "readback": 16,
+      "at_local": "2026-12-22T09:10:19+08:00"
+    },
+    {
+      "tag": "video-story/170001",
+      "page": "UnitedBizDetailsActivity",
+      "labels": [
+        "简介",
+        "评论"
+      ],
+      "errors": 0,
+      "at_local": "2026-12-22T09:12:39+08:00"
+    },
+    {
+      "tag": "grad-trial-off",
+      "hidden": 131.44,
+      "visible": 39.56,
+      "top": 91.882,
+      "center": 0.0,
+      "seek": 96.811,
+      "saturated": 0.9999754360108082,
+      "at_local": "2026-12-22T09:21:15+08:00"
+    },
+    {
+      "tag": "grad-trial-on",
+      "hidden": 135.11,
+      "visible": 135.11,
+      "top": 0.0,
+      "center": 0.0,
+      "seek": 96.875,
+      "saturated": 0.9999754360108082,
+      "at_local": "2026-12-22T09:22:15+08:00"
+    },
+    {
+      "tag": "page-all-base",
+      "row": 4,
+      "retry": 0,
+      "controls": [
+        [
+          "avatar_layout",
+          [
+            87,
+            183
+          ]
+        ],
+        [
+          "expand_search",
+          [
+            555,
+            183
+          ]
+        ],
+        [
+          "",
+          [
+            1019,
+            184
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:22:55+08:00"
+    },
+    {
+      "tag": "page-master-off-base",
+      "row": 5,
+      "retry": 0,
+      "controls": [
+        [
+          "avatar_layout",
+          [
+            87,
+            183
+          ]
+        ],
+        [
+          "expand_search",
+          [
+            494,
+            183
+          ]
+        ],
+        [
+          "",
+          [
+            897,
+            184
+          ]
+        ],
+        [
+          "",
+          [
+            1019,
+            184
+          ]
+        ]
+      ],
+      "at_local": "2026-12-22T09:23:57+08:00"
+    },
+    {
+      "tag": "master-saved",
+      "ok": true,
+      "at_local": "2026-12-22T09:24:49+08:00"
+    },
+    {
+      "tag": "reset-groups",
+      "ok": true,
+      "at_local": "2026-12-22T09:27:43+08:00"
+    },
+    {
+      "tag": "rate-2x",
+      "media": 9,
+      "wall": 9.49,
+      "estimate": 0.95,
+      "at_local": "2026-12-22T09:30:31+08:00"
+    },
+    {
+      "tag": "screen-2x-before-seek",
+      "page": "UnitedBizDetailsActivity",
+      "geometry": [
+        [
+          "Surface",
+          [
+            0,
+            0,
+            1080,
+            2400
+          ]
+        ],
+        [
+          "Surface",
+          [
+            0,
+            0,
+            1080,
+            2400
+          ]
+        ],
+        [
+          "control_container",
+          [
+            0,
+            0,
+            1080,
+            2400
+          ]
+        ],
+        [
+          "bbplayer_fullscreen_back",
+          [
+            0,
+            126,
+            116,
+            242
+          ]
+        ],
+        [
+          "bbplayer_fullscreen_play",
+          [
+            0,
+            2023,
+            127,
+            2154
+          ]
+        ]
+      ],
+      "retry": 0,
+      "playing": [
+        "暂停"
+      ],
+      "progress": null,
+      "at_local": "2026-12-22T09:30:41+08:00"
+    },
+    {
+      "tag": "vertical-progress",
+      "first": "01:29/03:58",
+      "second": "02:44/03:58",
+      "at_local": "2026-12-22T09:31:39+08:00"
+    },
+    {
+      "tag": "cleanup-verified",
+      "removed": 2,
+      "at_local": "2026-12-22T09:36:26+08:00"
+    },
+    {
+      "tag": "preview-actions",
+      "layouts": 8,
+      "home": true,
+      "reselection": true,
+      "cancel": true,
+      "back": true,
+      "dependent": true,
+      "restored": true,
+      "at_local": "2026-12-22T09:37:12+08:00"
+    },
+    {
+      "tag": "preview-band",
+      "on": 54.333333333333336,
+      "off": 38.00486618004866,
+      "after": 54.333333333333336,
+      "delta": 16.32846715328467,
+      "below": 0.0,
+      "full_restore": 0,
+      "at_local": "2026-12-22T09:41:24+08:00"
+    },
+    {
+      "tag": "rate-075",
+      "media": 9,
+      "wall": 8.9,
+      "estimate": 1.01,
+      "at_local": "2026-12-22T09:43:01+08:00"
+    },
+    {
+      "tag": "rate-route",
+      "media": 9,
+      "wall": 9.1,
+      "estimate": 0.99,
+      "at_local": "2026-12-22T09:44:07+08:00"
+    },
+    {
+      "tag": "feed-total-only-de",
+      "unique": 25,
+      "marked": 0,
+      "at_local": "2026-12-22T09:49:44+08:00"
+    },
+    {
+      "tag": "feed-total-same-baseline",
+      "unique": 28,
+      "marked": 13,
+      "at_local": "2026-12-22T09:50:39+08:00"
+    },
+    {
+      "tag": "host-restored",
+      "bits": "1110",
+      "dp": 16,
+      "extras": 0,
+      "at_local": "2026-12-22T09:53:51+08:00"
+    },
+    {
+      "tag": "screen-default-tag-t1",
+      "page": "UnitedBizDetailsActivity",
+      "geometry": [
+        [
+          "Surface",
+          [
+            0,
+            0,
+            1080,
+            608
+          ]
+        ],
+        [
+          "Surface",
+          [
+            0,
+            0,
+            1080,
+            2274
+          ]
+        ],
+        [
+          "control_container",
+          [
+            0,
+            0,
+            1080,
+            608
+          ]
+        ]
+      ],
+      "retry": 1,
+      "playing": [],
+      "progress": null,
+      "at_local": "2026-12-22T09:55:45+08:00"
+    },
+    {
+      "tag": "screen-default-tag-tap",
+      "page": "UnitedBizDetailsActivity",
+      "geometry": [
+        [
+          "Surface",
+          [
+            0,
+            126,
+            1080,
+            2400
+          ]
+        ],
+        [
+          "Surface",
+          [
+            0,
+            126,
+            1080,
+            734
+          ]
+        ],
+        [
+          "control_container",
+          [
+            0,
+            126,
+            1080,
+            734
+          ]
+        ],
+        [
+          "gemini_halfscreen_play",
+          [
+            0,
+            618,
+            121,
+            734
+          ]
+        ],
+        [
+          "gemini_halfscreen_expand",
+          [
+            959,
+            618,
+            1080,
+            734
+          ]
+        ],
+        [
+          "nav_top_bar",
+          [
+            0,
+            126,
+            1080,
+            273
+          ]
+        ]
+      ],
+      "retry": 1,
+      "playing": [
+        "暂停"
+      ],
+      "progress": "00:14/27:46",
+      "at_local": "2026-12-22T09:55:47+08:00"
+    },
+    {
+      "tag": "screen-default-tag-t2",
+      "page": "UnitedBizDetailsActivity",
+      "geometry": [
+        [
+          "Surface",
+          [
+            0,
+            126,
+            1080,
+            2400
+          ]
+        ],
+        [
+          "Surface",
+          [
+            0,
+            126,
+            1080,
+            734
+          ]
+        ],
+        [
+          "control_container",
+          [
+            0,
+            126,
+            1080,
+            734
+          ]
+        ]
+      ],
+      "retry": 1,
+      "playing": [],
+      "progress": null,
+      "at_local": "2026-12-22T09:55:52+08:00"
+    },
+    {
+      "tag": "edge-default-t2",
+      "status": [
+        "Ordinary detail: waiting for transport (relayout=false)",
+        "Ordinary video surface reaches window top",
+        "Ordinary detail: page geometry (relayout=true) origin=0 inset=126 root=2400 decor=2400 header=0,608 round=608,1792 children=4 toolbar=0,0.0"
+      ],
+      "at_local": "2026-12-22T09:55:52+08:00"
+    },
+    {
+      "tag": "label-total-before",
+      "unique": 24,
+      "hits": 3,
+      "at_local": "2026-12-22T09:57:49+08:00"
+    },
+    {
+      "tag": "label-total-active",
+      "unique": 24,
+      "hits": 0,
+      "at_local": "2026-12-22T09:59:00+08:00"
+    },
+    {
+      "tag": "label-total-after",
+      "unique": 28,
+      "hits": 3,
+      "at_local": "2026-12-22T10:01:15+08:00"
+    },
+    {
+      "tag": "reset-verified",
+      "values": "1110",
+      "margin": 16,
+      "groups": 0,
+      "at_local": "2026-12-22T10:02:08+08:00"
+    },
+    {
+      "tag": "preview-initial",
+      "restored": true,
+      "at_local": "2026-12-22T10:02:26+08:00"
+    }
+  ],
+  "art_isolated": {
+    "nonui2": {
+      "count": 96,
+      "seconds": 2.011,
+      "passed": [
+        "HostProfileTest.versionAndActivitiesAreExplicit",
+        "HostProfileTest.integratedBuildDoesNotExpandTheOfficialWhitelist",
+        "HostProfileTest.parentMayAlreadyHaveConsumedTheBottomInset",
+        "HostProfileTest.official924IsAnExactBuildNotAVersionRange",
+        "HostProfileTest.rejectOtherPackagesAndBackgroundProcesses",
+        "DockPlacementTest.largeTextAndManyTabsKeepFortyEightDpTargets",
+        "DockPlacementTest.narrowWindowsKeepOneCenteredRow",
+        "DockPlacementTest.safeInsetsShrinkTheAvailableSpace",
+        "DockPlacementTest.wideWindowsPinTwoSidesWithRoomToMove",
+        "DockPlacementTest.onlyTheLandedHalfChoosesTheSide",
+        "DockPlanTest.normalRowUsesOneInsetAndPreservesLargerOriginalMargin",
+        "DockPlanTest.narrowRowsTradeMarginsForTouchAreaBeforeFallingBack",
+        "DockPlanTest.compactDoesNotShrinkLargeTextOrLargerOriginalHeight",
+        "DockPlanTest.rejectsInvalidOrUnrecognizedLayouts",
+        "DockPlanTest.onlyMatchingInsetsMoveOutOfContentPadding",
+        "DockSlideTest.unfocusedOrImmersedWindowsKeepTheSide",
+        "DockSlideTest.afterTouchWithoutAHeldDockIsIdle",
+        "DockSlideTest.reducedMotionPlacesWithoutAnimating",
+        "DockSlideTest.narrowWindowsNeverMove",
+        "DockSlideTest.tappingTheRowItselfKeepsTheSide",
+        "DockSlideTest.settlesOnTheRightAndFollowsTheTappedHalf",
+        "PlayerLayoutTest.singleStatusGapExtendsTheBackgroundWithoutMovingContent",
+        "PlayerLayoutTest.rejectScrolledPlayersHeadersAndMissingInsets",
+        "PlayerLayoutTest.flushPlayerMovesOnlyTheControlRow",
+        "PlayerLayoutTest.relayoutAndInsetChangesUseTheUnmodifiedBaseline",
+        "PlayerLayoutTest.siblingAppBarCanStartAboveTheVideoButMustHaveRoomForTouches",
+        "PlayerLayoutTest.doNotClipOrDisplaceAFullHeightLayer",
+        "PlayerLayoutTest.fullscreenDoesNotDependOnTheVisibilityOfSystemBars",
+        "FullscreenPlayerTest.onlyActiveTopIsClearedEvenWithHiddenButtonsOrBothControllersCached",
+        "FullscreenPlayerTest.transitionOrUnrecognizedSkinStillBlocksTheInlineShadeWithoutChangingAnyView",
+        "FullscreenPlayerTest.onlyTheKnownDetailGradientIsHiddenWhenTheToolbarLingersInFullscreen",
+        "FullscreenPlayerTest.detachedContainerRestoresTheOwnedBackgroundAndBindsANewPlayer",
+        "CommentsTest.ambiguousOrUnrelatedCommentContextsAreNeverReconfigured",
+        "CommentsTest.keepUnknownHiddenOrStaleCardDescriptionsIntact",
+        "CommentsTest.expandOnlyMatchingPublicAbbreviationsWithoutReversingTheRounding",
+        "CommentsTest.onlyExtendTheTwoKnownVideoShapesAndRespectTheSwitch",
+        "CommentsTest.preserveSearchCardWordingAndFullWidthSeparator",
+        "CommentsTest.rejectFieldAndMethodSignatureDriftAtInstallation",
+        "DetailTest.filterActivityByCellTypeOnlyAndKeepRefreshAndPresenceFlags",
+        "DetailTest.dedicatedAdListsCanBeEmptiedWithoutMutatingSource",
+        "DetailTest.legacyBindingsAreExactAndSwitchesRemainIndependent",
+        "DetailTest.composeRowsRequireMatchingModuleAndPayload",
+        "DetailTest.activityTabNeverReplacesIntroCommentsOrEpisodeSelection",
+        "DetailTest.feedbackChangesOnlyShowFlagInEitherConstructor",
+        "FavoriteTest.unknownLambdaBranchesAndMissingArgumentsPassThrough",
+        "FavoriteTest.legacyOnlyRemapsTheExactTapEventAndForwardsTheContinuation",
+        "FavoriteTest.composeReusesExistingPickerWithoutExecutingEitherCallback",
+        "FavoriteTest.otherButtonsAndMismatchedOwnersOrEntriesAreNotRebound",
+        "FeedTest.noChangeOrNoRemainingContentPassesThrough",
+        "FeedTest.filtersExactTypesAndTargetsButNotSimilarWords",
+        "FeedTest.appendUsesHostDiffOnlyWhenBatchAndCountAgree",
+        "FeedTest.refreshPreservesOlderFlushAndScrollAction",
+        "FeedTest.dynamicTabsAreIndependentAndScreenFiltersAreUnchanged",
+        "FeedTest.mixedBannerUsesDetachedCopyAndKeepsUnrecognizedChildren",
+        "FeedTest.matchesOnlyEnabledLiteralTitleOrAuthorSubstrings",
+        "HomeSplashTest.birthdayDefaultSelectedCustomAndOtherSourcesAreNotPromotionalMaterial",
+        "HomeSplashTest.bothSelectorsReceiveAnEmptyStrategyCopyWithoutClearingCachedCandidates",
+        "HomeTabsTest.remoteRoutesKeepReferenceIdsWithoutTreatingThemAsAnOrdering",
+        "HomeTabsTest.onlyUnselectedExtraPagesAreRemovedAndNoStockPagesAreNeeded",
+        "HomeTabsTest.malformedLayoutsDoNotAcquireNewRoutesOrLoseTheDefault",
+        "HomeTabsTest.incompatibleOrUnresolvedRowsAndOffCenterActionsAreLeftAlone",
+        "HomeTabsTest.independentOptionsUseOnlyRealHostPagesAndDoNotDuplicate",
+        "HomeTabsTest.gameMenuRequiresTheExactActionNotTextInAQueryOrSimilarDestinations",
+        "HomeTabsTest.bottomKeepsOriginalObjectsOrderAndCurrentPageWithoutInventingADrawer",
+        "LiveBannersTest.roomSuppressesOnlyARecognizedInitialUpdateAndObeysTheToggle",
+        "LiveBannersTest.incompatibleHostShapesAreRejectedBeforeInstallation",
+        "LiveBannersTest.homeLeavesMixedInlineTopViewAndUnknownModulesAlone",
+        "LiveBannersTest.homeSubmitsOnlyNonBannerModulesWithoutEditingThePageOrPageFlag",
+        "LiveBannersTest.roomPreservesNoticesReplacementsAndUnexpectedOperations",
+        "PlaybackHooksTest.qualityNeverChangesExplicitOrAutomaticChoicesOrOtherScreens",
+        "PlaybackHooksTest.qualityReusesSavedObjectAndLeavesRangeEnforcementToHost",
+        "PlaybackHooksTest.speedReplacesOnlyTheMissingValueFallback",
+        "PlaybackHooksTest.speedRequiresTheExactKeyTypeDefaultAndARegularHostRate",
+        "PlaybackHooksTest.specialTiersAreIgnoredEvenIfSavedAndOffered",
+        "RoamingHooksTest.onlyInstallWhenRequestedAndFilterExistingBindingsOnEachPreferenceChange",
+        "RoamingHooksTest.guardsKeepOriginalOnInvalidArgumentsAndDoNotSwallowOrRetryHostFailures",
+        "RoamingHooksTest.supportsConstructorArgumentsAndIntentionalNullableGetterResultsButNotNullPrimitives",
+        "RoamingHooksTest.selectingOnlyMiniProgramDoesNotHookContentOrLink",
+        "ShareTest.preservePlaybackAndCommentParametersWithExactEncoding",
+        "ShareTest.uploadFlagsNeverIncludeDownloadCacheOrOtherPreferences",
+        "ShareTest.onlyPreferTheAlreadyAvailableNumericId",
+        "ShareTest.handleEmbeddedLinksAndPunctuationWithoutExpandingShortUrls",
+        "ShareTest.cleanOnlyKnownContentPathsNotGeneralPagesOnTheSameDomain",
+        "ShareTest.leaveUnsupportedMalformedAndProtectedLinksIntact",
+        "ShareTest.routeOnlyUnambiguousStoryVideosWithNoOtherChanges",
+        "SubtitleHooksTest.changingOrientationAndDisablingDoesNotRequireRestoringTheHostModel",
+        "SubtitleHooksTest.legacyOnlyEnlargesAnActiveTrackInNormalMode",
+        "SubtitleHooksTest.rejectsNonRendererEncodingsAndUnknownOrInactiveModels",
+        "SubtitleHooksTest.rendererReceivesOnlyTheChosenOverridesAndTheSameEncoder",
+        "ArtOptionsTest.everyOptionAloneMasterOffReactivationAndDeselection",
+        "ArtOptionsTest.fourIndependentSwitchesAllSixteenMasks",
+        "ArtAdapterTest.topActivityIsIndependent",
+        "ArtAdapterTest.pausedPageBothGates",
+        "ArtAdapterTest.uploadSwitchesAreLimitedToThreeKeysAcrossSixProviders",
+        "ArtAdapterTest.chargeLegacyAndModernKeepOriginalButton",
+        "ArtAdapterTest.recommendationGuidanceIsIndependent"
+      ]
+    },
+    "window2": {
+      "count": 19,
+      "seconds": 6.449,
+      "passed": [
+        "DockFollowTest.landingFingersMoveOnlyWideRows",
+        "HostDockTransitionTest.transientHiddenRowAndSkinDoNotPoisonTheNextTab",
+        "HostDockTransitionTest.mallReservesItsActualBodyNotTheOverlappingTipsLayer",
+        "HostDockTransitionTest.coordinatorOverrideIsNotRetriedOrOverwritten",
+        "HostDockTransitionTest.zeroPaddingNeedsAMeasuredKnownPageWithNoCompetingOverlay",
+        "HostDockTransitionTest.narrowWindowRecoversAfterNativeTouchTargetsFitAgain",
+        "HostDockTransitionTest.homeFollowingHomeUsesOnlyTheActiveReservationAndKeepsTouchDispatch",
+        "WindowTest.singleChildHostReservesOnlyDeltaAndRestores",
+        "WindowTest.nativeTabHostUsesTheBottomRowNotItsTransparentSkinArea",
+        "WindowTest.originalViewsOwnSelectionAndSurviveSettingsChanges",
+        "WindowTest.invisibleDetailToolbarKeepsItsStatusGapWithoutTranslation",
+        "WindowTest.playerAdjustsControlsOnlyAndReleasesThem",
+        "DetailPageTest.hostRewriteWinsAndIsNotRetried",
+        "DetailPageTest.paddingRestoresOnPendingCancellationAndLaterUnknownControls",
+        "DetailPageTest.compositedSurfaceShowsThroughTheStatusAreaOnlyWhileEnabled",
+        "DetailPageTest.fullscreenDoesNotGetTheOldPortraitGapBack",
+        "DetailPageTest.oneMarginMovesTheWholePageNotTheToolbar",
+        "DetailPageTest.insetMigratingFromContentToRootIsNotRestoredTwice",
+        "DetailPageTest.insetMigratingFromRootToContentIsNotRestoredTwice"
+      ]
+    }
+  },
+  "offline_signature_summary": [
+    "HOME +9",
+    "FEED +7",
+    "DETAIL +21",
+    "PLAYBACK +13",
+    "SHARE +13",
+    "Verified isolated & incremental preferences=39",
+    "Bindings=63, fixture classes=671"
+  ]
+}

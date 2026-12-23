@@ -4,7 +4,6 @@ package com.redstar.redefinebili.player
 
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -12,47 +11,56 @@ import android.view.Window
 import android.view.WindowInsetsController
 import android.view.WindowManager
 
-/** One icon appearance per window; gradient bounds follow the panes that need protection. */
-internal class PlayerStatusBar(private val window: Window) {
+/** Let the actual player draw under the icons. Never paint a scrim over an edge-to-edge frame. */
+internal class PlayerStatusBar(private val window: Window, private val shadow: View? = null) {
     private val decor = window.decorView
-    private val background = ColorDrawable()
-    private val shade = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(0xA6000000.toInt(), 0x9F000000.toInt(), 0x99000000.toInt(), 0x90000000.toInt(), 0),
-    )
+    private var background: ColorDrawable? = null
+    private var toolbarShade: ToolbarShade? = null
     private data class StatusBar(val color: Int, val contrast: Boolean, val light: Boolean)
     private var original: StatusBar? = null
+    private var appliedLight = false
     private var colorView: View? = null
     val isApplied: Boolean get() = original != null
 
     fun show(
-        left: Int,
-        right: Int,
-        shadeBottom: Int,
         backgroundHeight: Int = 0,
         color: Int = Color.TRANSPARENT,
         edgeInset: Int = 0,
+        light: Boolean = false,
     ): Boolean {
         // Rotation can leave the large window's translucent flag on a flush portrait layout.
         // Don't clear the flag (which re-dispatches insets), or opt unverified players into it.
         if (edgeInset == 0 && window.attributes.flags and WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS != 0) return false
         if (Build.VERSION.SDK_INT >= 30 && window.insetsController == null) return false
-        if (background.color != color) background.color = color
-        background.setBounds(left, 0, right, backgroundHeight)
-        shade.setBounds(left, 0, right, shadeBottom)
+        // Legacy background-only support is limited to the empty band above the player.
+        if (backgroundHeight > 0) {
+            val fill = background ?: ColorDrawable(color).also { background = it; decor.overlay.add(it) }
+            if (fill.color != color) fill.color = color
+            fill.setBounds(0, 0, decor.width, backgroundHeight)
+        } else clearFill()
         if (original == null) {
             val bars = StatusBar(window.statusBarColor,
                 Build.VERSION.SDK_INT >= 29 && window.isStatusBarContrastEnforced, lightAppearance())
             original = bars
-            // Drawables add no touch targets or accessibility nodes.
-            decor.overlay.add(background)
-            decor.overlay.add(shade)
+            appliedLight = bars.light
             if (bars.color != Color.TRANSPARENT) window.statusBarColor = Color.TRANSPARENT
             if (Build.VERSION.SDK_INT >= 29 && bars.contrast) window.isStatusBarContrastEnforced = false
-            if (bars.light) setLightAppearance(false)
         }
-        if (edgeInset > 0) clearStatusBackground(edgeInset)
+        if (appliedLight != light) {
+            setLightAppearance(light)
+            appliedLight = light
+        }
+        if (edgeInset > 0) {
+            clearStatusBackground(edgeInset)
+            if (shadow != null && toolbarShade?.ownsBackground() != true) toolbarShade = ToolbarShade.hide(shadow)
+        }
         return true
+    }
+
+    private fun clearFill() {
+        val fill = background ?: return
+        decor.overlay.remove(fill)
+        background = null
     }
 
     // DecorView can keep a black color view above a flush SurfaceView after rotation, even
@@ -86,8 +94,9 @@ internal class PlayerStatusBar(private val window: Window) {
     fun restore(fullscreen: Boolean) {
         val bars = original ?: return
         original = null
-        decor.overlay.remove(shade)
-        decor.overlay.remove(background)
+        toolbarShade?.restore()
+        toolbarShade = null
+        clearFill()
         restoreStatusBackground()
         // The host's fullscreen window owns its transparent bars, including during a swipe.
         if (fullscreen) return
@@ -97,7 +106,7 @@ internal class PlayerStatusBar(private val window: Window) {
         if (Build.VERSION.SDK_INT >= 29 && bars.contrast && !window.isStatusBarContrastEnforced) {
             window.isStatusBarContrastEnforced = true
         }
-        if (bars.light && !lightAppearance()) setLightAppearance(true)
+        if (bars.light != appliedLight && lightAppearance() == appliedLight) setLightAppearance(bars.light)
     }
 
     private fun lightAppearance(): Boolean = if (Build.VERSION.SDK_INT >= 30) {

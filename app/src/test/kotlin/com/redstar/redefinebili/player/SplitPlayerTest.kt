@@ -5,6 +5,7 @@ package com.redstar.redefinebili.player
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.view.MotionEvent
 import android.view.SurfaceView
 import android.view.View
@@ -38,6 +39,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import tv.danmaku.biliplayerimpl.controlcontainer.Config as Screen
 import tv.danmaku.biliplayerimpl.controlcontainer.ControlContainer
 import tv.danmaku.biliplayerimpl.controlcontainer.Mode
@@ -407,6 +409,26 @@ class SplitPlayerTest {
         update()
         assertEquals(1f, strip.alpha, 0f)
         frame.removeView(strip)
+    }
+
+    @Test fun neitherPaneGetsAStatusGradientEvenOnALightTheme() {
+        val gradient = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x99000000.toInt(), 0x3c000000, 0)).apply { alpha = 180 }
+        shadow.background = gradient
+        layout()
+        for (options in listOf(Options(), right)) {
+            for (color in listOf(Color.WHITE, Color.BLACK)) {
+                details.setBackgroundColor(color)
+                update(options)
+                assertTrue(host.videoEdgeActive)
+                assertTrue(ReflectionHelpers.callInstanceMethod<Boolean>(decor.overlay, "isEmpty"))
+                assertEquals(0, gradient.alpha)
+                assertEquals(0, bounds(details).top)
+                assertEquals(safe.top, bounds(toolbar).top)
+            }
+        }
+        host.restore()
+        assertEquals(180, gradient.alpha)
     }
 
     @Test fun sameActivityRotatesFromSplitToAlreadyFlushPortraitAndBack() {

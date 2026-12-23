@@ -1,0 +1,15 @@
+<journey name="预览包设置入口与悬浮底栏切换">
+   <description>
+      在 debug 预览包上验证模块设置入口、漫游增强开关可见性与悬浮底栏标签切换。
+      需要一台专用测试设备；执行方式：代理按 android-cli 技能逐步执行本文件，
+      每步用 android layout / android screen capture 取证，结束输出 Markdown 报告。
+   </description>
+   <actions>
+     <action>用 android run --device="$TEST_SERIAL" 部署并启动 app/build/outputs/apk/debug/app-debug.apk</action>
+     <action>确认前台窗口包名为 com.redstar.redefinebili.debug（android layout）</action>
+     <action>点击 content-desc 为「模块设置」的图标（android input tap 'desc=模块设置'）</action>
+     <action>确认设置面板出现，且含「启用漫游增强」开关</action>
+     <action>点击悬浮底栏「收藏」标签，确认其选中态变化</action>
+     <action>点「确定」关闭设置面板并确认回到预览首页</action>
+   </actions>
+</journey>
