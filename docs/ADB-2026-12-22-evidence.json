@@ -1,5 +1,5 @@
 {
-  "scope": "2026-12-22 · Android 17 API 37 · RedefineBili 0.2.0 / Bili 9.24.0 (9240300) · NPatch v1.0.7",
+  "scope": "2026-12-22 · Android 17 API 37 · RedefineBili 0.2.0 / Bili 9.24.0 (9240300) · LSPosed v1.0.7",
   "reading": "业务效果见 live_evidence；仪器测试在隔离进程中运行，不能按宿主端到端通过计数。坐标单位 px。竖屏过滤统计以 desc 文字为准，省略无效的图标计数。",
   "integrated_apk_sha256": "a74b9a84f5ac9ebee8eac4d20270930c1de93854785f5990fdfab5c5fc9f6618",
   "cold_checks": [

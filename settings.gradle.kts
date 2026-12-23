@@ -18,5 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RedefineBilibili_NPatch"
+rootProject.name = "RedefineBilibili_LSPosed"
 include(":app")

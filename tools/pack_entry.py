@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Adapted from RedefineNCM_NPatch contributors' integration tools; see THIRD_PARTY_NOTICES.md.
-"""Build a RedefineBili integration APK from the pinned official host with NPatch build 876.
+"""Build a RedefineBili integration APK from the pinned official host with LSPosed build 876.
 
 Keep the official package ID and use embedded mode with signature bypass disabled. The
 release module and the final APK use the same independent signing certificate. The host
@@ -25,7 +25,7 @@ from zipfile import ZIP_STORED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / ".local/integration"
-NPATCH_SHA = "3131020aa5c78485bf6a6671d2d20d938a82a67b77830583b5a1c0277a46df32"
+LSPOSED_SHA = "3131020aa5c78485bf6a6671d2d20d938a82a67b77830583b5a1c0277a46df32"
 HOST = "tv.danmaku.bili"
 VERSION = "9.24.0"
 CODE = "9240300"
@@ -119,25 +119,25 @@ def classes(data):
         yield data[offset:data.index(b"\0", offset)]
 
 
-def check_classpaths(host, npatch, module):
-    with ZipFile(host) as original, ZipFile(npatch) as cli, ZipFile(module) as embedded:
+def check_classpaths(host, lsposed, module):
+    with ZipFile(host) as original, ZipFile(lsposed) as cli, ZipFile(module) as embedded:
         dex_names = {n for n in original.namelist() if DEX.fullmatch(n)}
         order = ["classes.dex"] + [f"classes{i}.dex" for i in range(2, len(dex_names) + 1)]
         require(dex_names == set(order), "Host multidex entries are not contiguous")
         require(len(original.namelist()) == len(set(original.namelist())), "Duplicate host archive entries")
-        require(not any(n.startswith(ASSETS) for n in original.namelist()), "Host already contains an NPatch runtime")
+        require(not any(n.startswith(ASSETS) for n in original.namelist()), "Host already contains an LSPosed runtime")
         meta = set(classes(cli.read(ASSETS + "metaloader.bin")))
         loader = set(classes(cli.read(ASSETS + "loader.bin")))
-        require(b"Lio/github/libxposed/api/XposedModule;" in loader, "Missing NPatch module API")
+        require(b"Lio/github/libxposed/api/XposedModule;" in loader, "Missing LSPosed module API")
         definitions = {c for n in embedded.namelist() if DEX.fullmatch(n) for c in classes(embedded.read(n))}
-        require(not (meta | loader) & definitions, "NPatch/module class name conflict")
+        require(not (meta | loader) & definitions, "LSPosed/module class name conflict")
         reserved = meta | loader | definitions
         host_digests = {}
         for name in order:
             dex = original.read(name)
             for cls in classes(dex):
                 if cls in reserved:
-                    raise SystemExit(f"Host/NPatch/module class name conflict in {name}")
+                    raise SystemExit(f"Host/LSPosed/module class name conflict in {name}")
             host_digests[name] = hashlib.sha256(dex).digest()
         return host_digests, f"classes{len(order) + 1}.dex"
 
@@ -208,7 +208,7 @@ class Builder:
 
 
 def verify_config(config, profile):
-    require(isinstance(config, dict), "Expected a JSON object for the NPatch config")
+    require(isinstance(config, dict), "Expected a JSON object for the LSPosed config")
     require(config.get("newPackage") == profile.target == HOST, "Expected the official package ID")
     level = config.get("sigBypassLevel")
     require(type(level) is int and level == profile.bypass,
@@ -257,7 +257,7 @@ def verify_official_manifest(host, stage, final, config):
         expected.append((parent, tag, attrs))
     require(app_count == sdk_count == 1, "Expected one application and uses-sdk element")
     require(expected == [node for node in final if not is_bootstrap(node)],
-            "Official manifest changed outside the NPatch bootstrap")
+            "Official manifest changed outside the LSPosed bootstrap")
     metadata = [attrs for parent, tag, attrs in final if is_bootstrap((parent, tag, attrs))]
     require(len(metadata) == len(bootstrap_names) and
             all(set(attrs) == {"name", "value"} for attrs in metadata), "Unexpected bootstrap metadata")
@@ -270,8 +270,8 @@ def verify_official_manifest(host, stage, final, config):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--npatch-jar", type=Path, default=WORK / "jar-v1.1.0-876-release.jar",
-                        help="NPatch build-876 JAR (SHA-256 " + NPATCH_SHA + ")")
+    parser.add_argument("--lsposed-jar", type=Path, default=WORK / "jar-v1.1.0-876-release.jar",
+                        help="LSPosed build-876 JAR (SHA-256 " + LSPOSED_SHA + ")")
     parser.add_argument("--profile", choices=tuple(PROFILES), default=DEFAULT_PROFILE,
                         help="Official 9.24.0 host with its original package ID (default)")
     parser.add_argument("--host", type=Path, help="Override the local host path; its pinned SHA-256 must still match")
@@ -285,17 +285,17 @@ def main():
     password = os.environ.get("REDEFINEBILI_STORE_PASS")
     require(password, "Set REDEFINEBILI_STORE_PASS for the signing keystore")
     profile = PROFILES[args.profile]
-    npatch = args.npatch_jar.resolve()
+    lsposed = args.lsposed_jar.resolve()
     host = (args.host or profile.host).resolve()
     module = args.module.resolve()
     key = args.keystore.resolve()
     output = args.output.resolve()
-    require(npatch.is_file() and sha(npatch) == NPATCH_SHA, f"Expected NPatch build-876 JAR: {npatch}")
+    require(lsposed.is_file() and sha(lsposed) == LSPOSED_SHA, f"Expected LSPosed build-876 JAR: {lsposed}")
     require(host.is_file() and sha(host) == profile.digest,
             f"Expected pinned {args.profile} {profile.version} host APK (SHA-256 {profile.digest}): {host}")
     require(module.is_file(), f"Missing module APK: {module}")
     require(key.is_file(), f"Missing signing keystore: {args.keystore}")
-    require(output not in (npatch, host, module, key), "Output cannot replace an input")
+    require(output not in (lsposed, host, module, key), "Output cannot replace an input")
     require(not output.exists() or args.overwrite, f"Refusing to overwrite {output}; use --overwrite")
     output.parent.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -314,21 +314,21 @@ def main():
         require(len(module_signers) == 1, "Expected one module signing certificate")
         require(module_signers != {profile.cert},
                 "Module must use an independent signing certificate from the host")
-        host_digests, bootstrap = check_classpaths(host, npatch, module)
+        host_digests, bootstrap = check_classpaths(host, lsposed, module)
 
         stage = tmp / "stage"
         stage.mkdir()
         # At level 0, build 876 loads the installed APK, not its cached origin. Use the CLI's
         # visible bootstrap and keep every host DEX rather than dropping them in entry-hook mode.
-        builder.run(*builder.java, "-jar", npatch, "--sigbypasslv", "0", "--outputLog", "false", "--injectdex",
+        builder.run(*builder.java, "-jar", lsposed, "--sigbypasslv", "0", "--outputLog", "false", "--injectdex",
                      "--embed", module, "--name", LABEL,
                      "--npatch-keystore", "--output", stage, host)
         staged = list(stage.glob("*.apk"))
-        require(len(staged) == 1, "Expected one NPatch stage APK")
+        require(len(staged) == 1, "Expected one LSPosed stage APK")
 
         classes = tmp / "tools"
         classes.mkdir()
-        cp = os.pathsep.join(map(str, [classes, npatch]))
+        cp = os.pathsep.join(map(str, [classes, lsposed]))
         builder.run(builder.javac, "-proc:none", "-encoding", "UTF-8", "-cp", cp,
                     "-d", classes, ROOT / "tools/IntegrationEntry.java")
         final = tmp / "signed.apk"
@@ -349,10 +349,10 @@ def main():
                     "Staged binary manifest was rewritten")
             require({n for n in names if DEX.fullmatch(n)} == set(host_digests) | {bootstrap},
                     "Expected unmodified host DEX followed by a single bootstrap DEX")
-            require(ASSETS + "so/arm64-v8a/libnpatch.so" in names, "Missing NPatch Arm64 runtime")
+            require(ASSETS + "so/arm64-v8a/libnpatch.so" in names, "Missing LSPosed Arm64 runtime")
             for name, digest in host_digests.items():
                 require(hashlib.sha256(z.read(name)).digest() == digest, f"Embedded host DEX changed: {name}")
-            with ZipFile(npatch) as cli:
+            with ZipFile(lsposed) as cli:
                 require(z.read(bootstrap) == cli.read(ASSETS + "metaloader.bin"), "Unexpected bootstrap DEX")
                 require(z.read(ASSETS + "loader.bin") == cli.read(ASSETS + "loader.bin"), "Unexpected runtime loader")
             config = json.loads(z.read(ASSETS + "config.json"))
@@ -368,7 +368,7 @@ def main():
         builder.run(builder.bt / ("zipalign" + EXE), "-c", "4", final)
 
         shutil.copy2(final, output)
-        print(f"PASS: NPatch build-876 APK with {len(host_digests)} intact host DEX entries written to", output)
+        print(f"PASS: LSPosed build-876 APK with {len(host_digests)} intact host DEX entries written to", output)
         print("package", profile.target, profile.version, profile.code, flush=True)
         print("sha256", sha(output), flush=True)
         print("signer", next(iter(module_signers)), flush=True)

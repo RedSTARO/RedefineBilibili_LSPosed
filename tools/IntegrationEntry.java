@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Adapted from RedefineNCM_NPatch contributors' CoexistEntry.java; see THIRD_PARTY_NOTICES.md.
-// Run with the NPatch build-876 JAR on the JDK 21 classpath. Build-time only.
+// Run with the LSPosed build-876 JAR on the JDK 21 classpath. Build-time only.
 import java.io.File;
 import java.io.IOException;
 import java.security.KeyStore;
@@ -12,7 +12,7 @@ import top.nkbe.nza.sign.V2V3SchemeSigner;
 import top.nkbe.nza.zip.ZipFile;
 import top.nkbe.nza.zip.ZipMaker;
 
-/** Rebuilds and signs a NPatch archive without altering the staged manifest. */
+/** Rebuilds and signs a LSPosed archive without altering the staged manifest. */
 public final class IntegrationEntry {
     private static final String MANIFEST = "AndroidManifest.xml";
     private static final String ORIGIN = "assets/npatch/origin.apk";
