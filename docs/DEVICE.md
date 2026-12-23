@@ -15,7 +15,7 @@
 | `tools/check_module.py` | 未签名 Release 与已签名模块均通过（API 102 元数据、作用域、无组件/权限）。 |
 | 产物一致性 | 新构建 Release 与 `.local/integration/RedefineBili-0.2.0-module-release.apk` 的 classes.dex SHA-256 一致；模块与集成包同证书（CN=RedefineBili Local Test，证书 SHA-256 `3bae2de0…b66`）。 |
 | 集成版安装 | `RedefineBili-0.2.0-Bili-9.24.0-arm64.apk`（SHA-256 `8f82556b…0d9`）以 `-r` 更新 `tv.danmaku.bili` 槽位（原 0.1.0 集成版同证书）；设备端摘要与本地件一致。 |
-| `tools/check_startup.py` | PASS：pid 存活、10 秒前台获焦、`module=0.2.0 host=9.24.0/9240300`、NPatch 内嵌、无管理器。 |
+| `tools/check_startup.py` | PASS：pid 存活、10 秒前台获焦、`module=0.2.0 host=9.24.0/9240300`、LSPosed 内嵌、无管理器。 |
 
 ### 插桩测试（androidTest，19 项）
 
@@ -70,7 +70,7 @@
 | 单元测试 | JVM 27/27（新增 DockPlacementTest 5 项、DockSlideTest 6 项）。 |
 | Lint / 构建 | 0 错误；5 条既有警告（Gradle/依赖版本、两个自绘 View 构造器、两处文案）。Debug、AndroidTest、Release 均通过。 |
 | androidTest | 新增 [DockFollowTest](../app/src/androidTest/kotlin/com/redstar/redefinebili/navigation/DockFollowTest.kt)（宽屏换边、窄屏不动、点按底栏不换边）；本机 MIUI 冻结与锁屏使插桩启动超时，改由用户实机复测。 |
-| 集成版 | 同证书重打包：`RedefineBili-0.1.0-Bili-9.24.0-arm64.apk` SHA-256 `1c78567206a5a8b29a160cb7c0b0a788eae46923bc7f1239570469b00b019a37`；模块 `RedefineBili-0.1.0-module-release.apk` SHA-256 `1417174d83714d483d2ad5833151e31dc772718ba57a37e44cd8b269f0ee5573`。打包工具仅产出官方包名档（`official-original`），故以 `-r` 更新 2608BPX34C（192.168.1.16:38513）的 `tv.danmaku.bili` 槽位为 9240300 集成版；`com.redstar.redefinebili.bili` 并存槽位保持 12-18 旧版未动。冷启动通过：同一主进程 10 秒、前台获焦、NPatch 内嵌模块初始化。 |
+| 集成版 | 同证书重打包：`RedefineBili-0.1.0-Bili-9.24.0-arm64.apk` SHA-256 `1c78567206a5a8b29a160cb7c0b0a788eae46923bc7f1239570469b00b019a37`；模块 `RedefineBili-0.1.0-module-release.apk` SHA-256 `1417174d83714d483d2ad5833151e31dc772718ba57a37e44cd8b269f0ee5573`。打包工具仅产出官方包名档（`official-original`），故以 `-r` 更新 2608BPX34C（192.168.1.16:38513）的 `tv.danmaku.bili` 槽位为 9240300 集成版；`com.redstar.redefinebili.bili` 并存槽位保持 12-18 旧版未动。冷启动通过：同一主进程 10 秒、前台获焦、LSPosed 内嵌模块初始化。 |
 | 待复测 | 宽屏触点换边动画、窄屏居中、模块设置关闭后恢复、横竖屏往返。 |
 
 ## 9.24.0 集成版：跨标签底栏与画面贴顶
@@ -86,9 +86,9 @@
 
 工程构建和 APK 校验通过，JVM 16/16，Android 真机窗口回归 17/17，Lint 0 错误、5 警告。窗口回归覆盖原控件的点击、状态切换、未知页面降级、Surface 合成与留白恢复。
 
-## NPatch Integrated · 官网 9.24.0（首次验收）
+## LSPosed Integrated · 官网 9.24.0（首次验收）
 
-在同一台 Android 17 / ARM64 设备上安装并验证了 [NPatch 本机集成版](INTEGRATE.md)：`com.redstar.redefinebili.bili`，UID `10180`，安装件 SHA-256 `852931a7dd6a955b53515431cc7b06ea0d3d45f05c77b5a73a5125052043734d`。原有 `tv.danmaku.bili` 仍为 9.20.0（`9200300`）、UID `10463`，安装件 SHA-256 仍为 `921407a26f7d847fbfe26dc97321974331122c6eef1095639c9c4d184eb59475`。本轮只安装和更新独立集成包及独立预览，没有在原版加载模块、继承原版数据或登录账号。
+在同一台 Android 17 / ARM64 设备上安装并验证了 [LSPosed 本机集成版](INTEGRATE.md)：`com.redstar.redefinebili.bili`，UID `10180`，安装件 SHA-256 `852931a7dd6a955b53515431cc7b06ea0d3d45f05c77b5a73a5125052043734d`。原有 `tv.danmaku.bili` 仍为 9.20.0（`9200300`）、UID `10463`，安装件 SHA-256 仍为 `921407a26f7d847fbfe26dc97321974331122c6eef1095639c9c4d184eb59475`。本轮只安装和更新独立集成包及独立预览，没有在原版加载模块、继承原版数据或登录账号。
 
 | 场景 | 真机结果 |
 |---|---|

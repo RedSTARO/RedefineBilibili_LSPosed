@@ -1,4 +1,4 @@
-# RedefineBilibili_NPatch · 哔哩哔哩悬浮底栏、播放器沉浸与可选增强
+# RedefineBilibili_LSPosed · 哔哩哔哩悬浮底栏、播放器沉浸与可选增强
 
 **独立 Android 模块 · 0.2.0 开发版 · 2026-12-21**
 
@@ -16,7 +16,7 @@
 |---|---|---|
 | Debug | `com.redstar.redefinebili.debug` | 调试模块及带启动图标的独立预览；单独安装不会修改 B 站。 |
 | Release | `com.redstar.redefinebili` | 无启动页面、无权限的 API 102 模块，R8 优化，默认未签名。由自己的密钥签名后交给支持此 API 的加载环境，不含宿主 APK 或运行时。 |
-| 本机集成 | `tv.danmaku.bili` | 官网 9.24.0 ARM64 + NPatch build 876 + 签名 Release 模块，桌面名称 **RedefineBili**。与官方版同包名、不同签名，只用于独立测试环境。见[构建指引](docs/INTEGRATE.md)。 |
+| 本机集成 | `tv.danmaku.bili` | 官网 9.24.0 ARM64 + LSPosed build 876 + 签名 Release 模块，桌面名称 **RedefineBili**。与官方版同包名、不同签名，只用于独立测试环境。见[构建指引](docs/INTEGRATE.md)。 |
 
 使用 JDK 17 或 21、Android SDK Platform 37.0、Build Tools 37.0.0；设置 `JAVA_HOME`、`ANDROID_HOME` 和 `PATH`。Gradle 9.4.1、AGP 9.2.1，独立检出构建，无同级目录依赖。
 
@@ -54,7 +54,7 @@ python3 tools/check_preview.py -s "$TEST_SERIAL"
 
 ### 0.3 用本项目技术栈 1:1 复刻已确认的代码逻辑和功能
 
-- **单一技术栈。** 直接用 Kotlin、Android View / Canvas、标准 libxposed API 102 实现，由 NPatch 提供运行环境。不引入 ReVanced 依赖、补丁包、兼容层或第二条构建链，不要求另装 BiliRoamingX。
+- **单一技术栈。** 直接用 Kotlin、Android View / Canvas、标准 libxposed API 102 实现，由 LSPosed 提供运行环境。不引入 ReVanced 依赖、补丁包、兼容层或第二条构建链，不要求另装 BiliRoamingX。
 - **按源码逐项对应。** 以第 0.2 节锁定的版本为准，对每项已确认功能记录「上游文件与函数 → 本项目文件与函数 → 测试用例」。核对数据模型、配置键和默认值、判断顺序、状态变化、触发时机、异常与回退分支。能在本技术栈直接使用且许可允许的源码原样保留；框架专属调用直接写成本工程等价的 Kotlin/libxposed 代码，不另建转换层。
 - **以可验证的等价性验收。** 1:1 指逻辑分支与用户可见行为一致，不要求不同框架的调用逐行相同。相同输入下比较开关、参数边界、联动、重启持久化和关闭后的行为。遇到无法等价实现的部分，列出差异交用户确认，不用近似实现标为完成。
 - **来源与许可。** 逐项核对源文件与资源的许可和分发义务，保留版权、来源、修改说明并按要求提供对应源码；授权不明确时先暂停该项。
@@ -189,10 +189,10 @@ app/src/
 └─ androidTest/                          真机窗口与原控件恢复回归
 ```
 
-- 使用标准 libxposed API 102 和 NPatch Integrated 模式。集成流程固定输入、签名、包名和验收条件，见[本机集成](docs/INTEGRATE.md)。原签客户端上的 Manager 模式尚未验收。
+- 使用标准 libxposed API 102 和 LSPosed Integrated 模式。集成流程固定输入、签名、包名和验收条件，见[本机集成](docs/INTEGRATE.md)。原签客户端上的 Manager 模式尚未验收。
 - 悬浮导航设置：启用悬浮栏、边距、紧凑样式、减少动态效果、恢复默认。首版禁用滚动隐藏和实验材质；保留随时切回原栏的入口。
-- 测试记录包含客户端渠道、版本号、系统版本、ABI、分包情况、NPatch 与模块版本、导航方案及失败项。手机、HD 和国际版分别确认，不能互相推定。
-- CI 独立跑导航状态单测、截图回归和构建。拟发布 `RedefineBilibili_NPatch-<version>.apk`、校验值与兼容表，不包含其他项目产物或第三方客户端。获授权的集成测试使用测试设备，重签名前备份数据。
+- 测试记录包含客户端渠道、版本号、系统版本、ABI、分包情况、LSPosed 与模块版本、导航方案及失败项。手机、HD 和国际版分别确认，不能互相推定。
+- CI 独立跑导航状态单测、截图回归和构建。拟发布 `RedefineBilibili_LSPosed-<version>.apk`、校验值与兼容表，不包含其他项目产物或第三方客户端。获授权的集成测试使用测试设备，重签名前备份数据。
 
 ## 7. 验收清单
 
@@ -209,9 +209,9 @@ app/src/
 
 ## 8. 哔哩漫游功能候选（以第 0 节实机确认清单为准）
 
-增强与底栏在同一个 `RedefineBilibili_NPatch` 模块内，不要求另装漫游模块。以下是历史候选，不是版本功能表；0.2.0 已实现的选项、来源与限制见[漫游增强](docs/ROAMING.md)。
+增强与底栏在同一个 `RedefineBilibili_LSPosed` 模块内，不要求另装漫游模块。以下是历史候选，不是版本功能表；0.2.0 已实现的选项、来源与限制见[漫游增强](docs/ROAMING.md)。
 
-原版 [BiliRoaming v1.7.0](https://github.com/yujincheng08/BiliRoaming/blob/v1.7.0/README.md) 作为历史功能参考；[BiliRoamingX](https://github.com/BiliRoamingX/BiliRoamingX) 是基于 ReVanced 的另一个项目，其补丁不等同于 NPatch 可嵌入的 Xposed 模块。下表按功能来源区分，不把两者合称为原版功能。
+原版 [BiliRoaming v1.7.0](https://github.com/yujincheng08/BiliRoaming/blob/v1.7.0/README.md) 作为历史功能参考；[BiliRoamingX](https://github.com/BiliRoamingX/BiliRoamingX) 是基于 ReVanced 的另一个项目，其补丁不等同于 LSPosed 可嵌入的 Xposed 模块。下表按功能来源区分，不把两者合称为原版功能。
 
 | 编号 | 功能参考 | 模块内拟提供的选项 | 验收条件 |
 |---|---|---|---|
@@ -230,4 +230,4 @@ app/src/
 - 对「悬浮底栏 / 播放器状态栏沉浸 / 横屏分栏换位 / 去除全屏顶部渐变 / 漫游增强」五个开关验证全部 32 种组合；覆盖冷启动、设置持久化、横竖屏和切换账号。规则仅保存在本地，不记录评论正文、浏览历史或账号凭证。
 - 本期只列客户端显示与交互偏好，不改变内容授权、会员资格或地区可用性。
 
-参考：[NPatch 集成与本地模式](https://npatch.nkbe.top/guide/modes.html) · [NPatch 构建说明](https://npatch.nkbe.top/guide/usage.html) · [libxposed API](https://github.com/libxposed/api) · [Android 边到边布局](https://developer.android.com/develop/ui/views/layout/edge-to-edge?hl=zh-cn)
+参考：[LSPosed 集成与本地模式](https://npatch.nkbe.top/guide/modes.html) · [LSPosed 构建说明](https://npatch.nkbe.top/guide/usage.html) · [libxposed API](https://github.com/libxposed/api) · [Android 边到边布局](https://developer.android.com/develop/ui/views/layout/edge-to-edge?hl=zh-cn)

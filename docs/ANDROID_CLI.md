@@ -53,7 +53,7 @@ android input tap --device "$TEST_SERIAL" 'desc=模块设置'    # 选择器键�
 ## 5. 产物检查与既有工具的关系
 
 - `android analyze app/build/outputs/apk/release/app-release-unsigned.apk` 输出包名、版本、声明权限、AGP 版本、R8 开关与 dex 启发混淆率——适合发布前快查。
-- `tools/check_module.py`（API 102 入口、作用域、组件与定义类冲突）与 `tools/pack_entry.py`、`tools/check_startup.py` 覆盖 NPatch 集成特有检查，CLI 不认识 NPatch 集成模式，**二者继续保留**，CLI 作补充而非替代。
+- `tools/check_module.py`（API 102 入口、作用域、组件与定义类冲突）与 `tools/pack_entry.py`、`tools/check_startup.py` 覆盖 LSPosed 集成特有检查，CLI 不认识 LSPosed 集成模式，**二者继续保留**，CLI 作补充而非替代。
 
 ## 6. 其他可用能力
 

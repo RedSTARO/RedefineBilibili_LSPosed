@@ -1,6 +1,6 @@
-# NPatch 本机集成 · B 站 ARM64
+# LSPosed 本机集成 · B 站 ARM64
 
-集成版桌面名称 **RedefineBili**，只内嵌本项目 Release 模块 `com.redstar.redefinebili`，以 NPatch Integrated 模式加载，不依赖管理器或 Root，不是 B 站官方发行。首启协议由使用者自行处理。
+集成版桌面名称 **RedefineBili**，只内嵌本项目 Release 模块 `com.redstar.redefinebili`，以 LSPosed Integrated 模式加载，不依赖管理器或 Root，不是 B 站官方发行。首启协议由使用者自行处理。
 
 ## 9.24.0 原包名版固定输入
 
@@ -13,7 +13,7 @@
 | 工具 | Python 3.11+、JDK 21、Android SDK Platform 37.0 / Build Tools 37.0.0。设置 `JAVA_HOME`（也可为打包单独设置 `JAVA21_HOME`）和 `ANDROID_HOME`。 |
 | 签名 | 自备 PKCS12，默认路径 `.local/signing/release.p12`、别名 `redefinebili`。模块和集成包用同一证书；不使用官方发行证书。 |
 
-打包参考 [RedefineNCM_NPatch](https://github.com/RedSTARO/RedefineNCM_NPatch) 的固定输入、独立签名、模块内嵌与冷启动检查。**不复用它的网易云安全检查兼容代码。** NPatch build 876 在关闭签名绕过时从外层 APK 加载代码；只把 DEX 放进内嵌 `origin.apk` 的入口模式在本机报 `HiltApplication` 找不到。这里保留 39 个逐字节不变的宿主 DEX，只追加一个标准 NPatch 引导 DEX；外层清单明确声明 NPatch 引导工厂。未改宿主代码、关闭宿主完整性检查或伪装签名。见[工具来源与许可](../THIRD_PARTY_NOTICES.md)。
+打包参考 [RedefineNCM_NPatch](https://github.com/RedSTARO/RedefineNCM_NPatch) 的固定输入、独立签名、模块内嵌与冷启动检查。**不复用它的网易云安全检查兼容代码。** LSPosed build 876 在关闭签名绕过时从外层 APK 加载代码；只把 DEX 放进内嵌 `origin.apk` 的入口模式在本机报 `HiltApplication` 找不到。这里保留 39 个逐字节不变的宿主 DEX，只追加一个标准 LSPosed 引导 DEX；外层清单明确声明 LSPosed 引导工厂。未改宿主代码、关闭宿主完整性检查或伪装签名。见[工具来源与许可](../THIRD_PARTY_NOTICES.md)。
 
 ## 构建和签名
 
@@ -44,4 +44,4 @@ adb -s "${TEST_SERIAL:?}" install --user 0 "${apk:?}"
 python3 tools/check_startup.py -s "$TEST_SERIAL" --apk "$apk"
 ```
 
-冷启动脚本先比对已安装 APK 和 `--apk` 的 SHA-256，一致后才重启集成包，核对启动 ID、10 秒同一主进程、窗口焦点、同次日志的 NPatch 内嵌模式和模块版本。**通过不代表已进入首页**，首次启动可能仍显示协议页。漫游增强关闭时，在「首页 → 关注 → 会员购 → 首页」切换，检查原生底栏边距、选中态和滚动区末尾。普通竖屏请核对**视频画面**是否进入状态栏下方，不能只看背景颜色变化。横竖全屏与分组选项按[回归清单](ROAMING.md)验收。[旧版设备记录](DEVICE.md)不能替代本次实播。发布或分享第三方宿主及集成 APK 需要另行授权，仓库只保留模块源码和本地构建工具。
+冷启动脚本先比对已安装 APK 和 `--apk` 的 SHA-256，一致后才重启集成包，核对启动 ID、10 秒同一主进程、窗口焦点、同次日志的 LSPosed 内嵌模式和模块版本。**通过不代表已进入首页**，首次启动可能仍显示协议页。漫游增强关闭时，在「首页 → 关注 → 会员购 → 首页」切换，检查原生底栏边距、选中态和滚动区末尾。普通竖屏请核对**视频画面**是否进入状态栏下方，不能只看背景颜色变化。横竖全屏与分组选项按[回归清单](ROAMING.md)验收。[旧版设备记录](DEVICE.md)不能替代本次实播。发布或分享第三方宿主及集成 APK 需要另行授权，仓库只保留模块源码和本地构建工具。

@@ -152,7 +152,7 @@ def main():
     if not marker_seen:
         raise SystemExit("No successful RedefineBili application callback for this launch")
     if "Use manager: false" not in logs or expected_level not in logs:
-        raise SystemExit("Expected embedded NPatch runtime with signature bypass disabled")
+        raise SystemExit("Expected embedded LSPosed runtime with signature bypass disabled")
     for _ in range(10):
         time.sleep(1)
         if pid() != process:
@@ -161,7 +161,7 @@ def main():
         exited()
     if not foreground():
         raise SystemExit("Integrated window lost focus during the startup check")
-    print(f"PASS: {target} pid={process}, foreground after 10s, NPatch module initialized")
+    print(f"PASS: {target} pid={process}, foreground after 10s, LSPosed module initialized")
 
 
 if __name__ == "__main__":
