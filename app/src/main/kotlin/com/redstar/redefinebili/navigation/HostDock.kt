@@ -51,7 +51,7 @@ internal class HostDock(
         if (refused || !bar.isLaidOut || bar.isLayoutRequested || !content.isLaidOut) return false
         val parent = bar.parent as? ViewGroup ?: return reject()
         val lp = bar.layoutParams as? MarginLayoutParams ?: return reject()
-        var base = state
+        val base = state
         val height = nativeRow?.height ?: bar.height
         val count = nativeRow?.childCount ?: 6 // Conservative upper bound for virtual Compose tabs.
         // A tab can hide/repopulate the native row or activate a full-width skin. These are
@@ -77,6 +77,7 @@ internal class HostDock(
             height !in dp(44)..dp(56) || bar.height !in height..dp(80) ||
             bar.resources.configuration.fontScale > 1.3f || !matchesRow()
         ) return reject()
+        val applyBar = base == null || !base.ownsBar(lp)
         if (base == null) {
             if (lp.leftMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin < 0 ||
                 bar.width != parent.width || abs(parent.height - bar.bottom - lp.bottomMargin) > 1 ||
@@ -87,19 +88,15 @@ internal class HostDock(
                 if (body.height != ViewGroup.LayoutParams.MATCH_PARENT || body.bottomMargin != 0 ||
                     content.height != parent.height) return reject()
             }
-        } else if (!base.owns(lp) ||
+        } else if (nativeRow == null) {
+            // The tab can replace its content padding without replacing the floating bar.
+            // Never capture our own bottom margin (+8dp), outline or offset as a new baseline.
+            if (applyBar && !base.reconcileCompose(lp)) return reject()
+        } else if (applyBar ||
             (if (base.wide) abs(bar.width - base.ownedWidth) > 1
             else abs(bar.width + 2 * base.side - parent.width) > 1) ||
-            (nativeRow != null && content.height != parent.height - base.delta)
-        ) {
-            // The Compose host can reset our margins/reserve when it recomposes; rebind and
-            // re-apply instead of giving up for the whole window lifetime.
-            if (nativeRow == null) {
-                state = null
-                refused = false
-                base = null
-            } else return reject()
-        }
+            !base.ownsBody() || content.height != parent.height - base.delta
+        ) return reject()
 
         val current = base ?: Baseline(lp).also { state = it }
         // Do not grow a fixed host row to match the taller standalone preview.
@@ -107,7 +104,7 @@ internal class HostDock(
         val bottom = plan.bottom
         val placement = placement(parent, safe, count)
         val wide = placement?.moves == true
-        if (base == null || current.side != side || current.bottom != bottom || current.wide != wide ||
+        if (applyBar || current.side != side || current.bottom != bottom || current.wide != wide ||
             (wide && (current.ownedWidth != placement!!.width || current.ownedLeft != placement.left))
         ) {
             current.side = side
@@ -146,6 +143,9 @@ internal class HostDock(
                 content.layoutParams = current.body
             }
         } else {
+            // Home, Following and Mine can supply different reservations. Restore the active
+            // tab's own padding, not the first tab's or the value written by our last pass.
+            if (content.paddingBottom != current.reserved) current.padding = content.paddingBottom
             current.reserved = maxOf(current.padding, required)
             setReserve(current.reserved)
         }
@@ -356,13 +356,13 @@ internal class HostDock(
         else content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, px)
     }
 
-    private inner class Baseline(val lp: MarginLayoutParams) {
+    private inner class Baseline(var lp: MarginLayoutParams) {
         val elevation = bar.elevation
         val raised = maxOf(elevation, dp(4).toFloat())
         val provider: ViewOutlineProvider? = bar.outlineProvider
         val clipped = bar.clipToOutline
         val margin = lp.bottomMargin
-        val padding = content.paddingBottom
+        var padding = content.paddingBottom
         val body = if (nativeRow != null) content.layoutParams as MarginLayoutParams else null
         var side = 0
         var bottom = 0
@@ -373,14 +373,30 @@ internal class HostDock(
         var ownedLeft = 0
         var ownTranslation = 0f
         var placement: DockPlacement? = null
-        fun owns(params: MarginLayoutParams) = params === lp &&
-            lp.leftMargin == (if (wide) ownedLeft else side) &&
-            lp.rightMargin == (if (wide) 0 else side) &&
+        private val appliedLeft get() = if (wide) ownedLeft else side
+        private val appliedRight get() = if (wide) 0 else side
+
+        // Recomposition can copy the params or reset some fields to their original values.
+        // Reuse the same vertical anchor and only reclaim fields we recognize.
+        fun reconcileCompose(params: MarginLayoutParams): Boolean {
+            if ((params.leftMargin != 0 && params.leftMargin != appliedLeft) ||
+                (params.rightMargin != 0 && params.rightMargin != appliedRight) ||
+                (params.bottomMargin != bottom && params.bottomMargin != margin) ||
+                (bar.outlineProvider !== outline && bar.outlineProvider !== provider) ||
+                (bar.elevation != raised && bar.elevation != elevation) ||
+                (bar.translationX != ownTranslation && bar.translationX != 0f)) return false
+            ownTranslation = bar.translationX
+            lp = params
+            return true
+        }
+
+        fun ownsBar(params: MarginLayoutParams) = params === lp &&
+            lp.leftMargin == appliedLeft && lp.rightMargin == appliedRight &&
             lp.bottomMargin == bottom && bar.outlineProvider === outline &&
             bar.clipToOutline && bar.elevation == raised && bar.translationX == ownTranslation &&
-            (if (wide) lp.width == ownedWidth else lp.width == ViewGroup.LayoutParams.MATCH_PARENT) &&
-            (if (body == null) content.paddingBottom == reserved || content.paddingBottom == padding
-            else content.layoutParams === body &&
-                body.bottomMargin == delta && body.height == ViewGroup.LayoutParams.MATCH_PARENT)
+            (if (wide) lp.width == ownedWidth else lp.width == ViewGroup.LayoutParams.MATCH_PARENT)
+
+        fun ownsBody() = body != null && content.layoutParams === body &&
+            body.bottomMargin == delta && body.height == ViewGroup.LayoutParams.MATCH_PARENT
     }
 }
