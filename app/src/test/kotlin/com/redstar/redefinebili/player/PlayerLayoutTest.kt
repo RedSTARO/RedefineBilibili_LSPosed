@@ -1,10 +1,20 @@
 package com.redstar.redefinebili.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayerLayoutTest {
+    @Test fun fullscreenDoesNotDependOnTheVisibilityOfSystemBars() {
+        assertTrue(isFullscreenMode("VERTICAL_FULLSCREEN"))
+        assertTrue(isFullscreenMode("LANDSCAPE_FULLSCREEN"))
+        assertFalse(isFullscreenMode("THUMB"))
+        assertFalse(isFullscreenMode("UNKNOWN"))
+        assertFalse(isFullscreenMode(null))
+    }
+
     @Test fun flushPlayerMovesOnlyTheControlRow() {
         assertEquals(PlayerLayout(0, 40, 30), playerLayout(30, 0, 200, 0, 52, 0))
         assertEquals(PlayerLayout(0, 40, 18), playerLayout(30, 0, 200, 12, 52, 0))

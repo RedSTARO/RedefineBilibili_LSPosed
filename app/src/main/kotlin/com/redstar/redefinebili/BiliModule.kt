@@ -140,7 +140,7 @@ private class HostPages(private val owner: String, private val processName: Stri
                 page.getSystemService(android.content.pm.ShortcutManager::class.java)
                     ?.reportShortcutUsed(SettingsEntry.ID)
             }
-            optional("settings dialog") { showSettings(page) }
+            optional("settings dialog") { showSettings(page, build) }
         }
     }
 

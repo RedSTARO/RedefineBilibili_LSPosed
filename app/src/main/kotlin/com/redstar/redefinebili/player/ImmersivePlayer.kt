@@ -1,20 +1,14 @@
-@file:Suppress("DEPRECATION")
-
 package com.redstar.redefinebili.player
 
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
-import android.view.WindowInsetsController
-import android.view.WindowManager
 
 /** One ordinary portrait player, owned by its activity. The caller gates fullscreen and PiP. */
 internal class ImmersivePlayer(
-    private val window: Window,
+    window: Window,
     private val player: ViewGroup,
     private val controls: View,
     detail: DetailViews? = null,
@@ -22,16 +16,10 @@ internal class ImmersivePlayer(
     private val decor = window.decorView
     private val detailPage = detail?.let { DetailPage(decor, player, controls, it) }
     private val location = IntArray(2)
-    private val background = ColorDrawable()
-    // White status icons stay readable even over a white frame. The final stop fades into the video.
-    private val shade = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(0xA6000000.toInt(), 0x9F000000.toInt(), 0x99000000.toInt(), 0x90000000.toInt(), 0),
-    )
+    private val status = PlayerStatusBar(window)
     private var previousOffset = 0
     private var originalTranslation = 0f
-    private var originalBars: StatusBar? = null
-    internal val isApplied: Boolean get() = originalBars != null
+    internal val isApplied: Boolean get() = status.isApplied
     internal val isVideoEdgeToEdge: Boolean get() = detailPage != null && isApplied
 
     fun update(topInsetPx: Int, backgroundOnly: Boolean = false): Boolean {
@@ -84,26 +72,7 @@ internal class ImmersivePlayer(
             if (solid.alpha != 255 || solid.colorFilter != null) return false
             solid.color
         }
-        if (window.attributes.flags and WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS != 0) return false
-        if (Build.VERSION.SDK_INT >= 30 && window.insetsController == null) return false
-
-        if (background.color != color) background.color = color
-        background.setBounds(0, 0, decor.width, layout.backgroundHeight)
-        shade.setBounds(0, 0, decor.width, layout.shadeBottom)
-        if (originalBars == null) {
-            val bars = StatusBar(
-                window.statusBarColor,
-                Build.VERSION.SDK_INT >= 29 && window.isStatusBarContrastEnforced,
-                lightAppearance(),
-            )
-            originalBars = bars
-            // Drawable overlays are not views: they add no touch targets or accessibility nodes.
-            decor.overlay.add(background)
-            decor.overlay.add(shade)
-            if (bars.color != Color.TRANSPARENT) window.statusBarColor = Color.TRANSPARENT
-            if (Build.VERSION.SDK_INT >= 29 && bars.contrast) window.isStatusBarContrastEnforced = false
-            if (bars.light) setLightAppearance(false)
-        }
+        if (!status.show(0, decor.width, layout.shadeBottom, layout.backgroundHeight, color)) return false
         if (previousOffset != layout.controlsOffset) {
             if (previousOffset == 0) originalTranslation = controls.translationY
             previousOffset = layout.controlsOffset
@@ -138,41 +107,9 @@ internal class ImmersivePlayer(
 
     fun restore(fullscreen: Boolean = false) {
         detailPage?.restore(fullscreen) // A remeasure may still be pending, before we touched window flags.
-        val bars = originalBars ?: return
-        originalBars = null
         // Do not overwrite changes the host has made during a transition to another mode.
         if (previousOffset != 0 && ownsTranslation()) controls.translationY = originalTranslation
         previousOffset = 0
-        decor.overlay.remove(shade)
-        decor.overlay.remove(background)
-        // The host's fullscreen window owns its transparent bars, including during a swipe.
-        if (fullscreen) return
-        if (bars.color != Color.TRANSPARENT && window.statusBarColor == Color.TRANSPARENT) {
-            window.statusBarColor = bars.color
-        }
-        if (Build.VERSION.SDK_INT >= 29 && bars.contrast && !window.isStatusBarContrastEnforced) {
-            window.isStatusBarContrastEnforced = true
-        }
-        if (bars.light && !lightAppearance()) setLightAppearance(true)
-    }
-
-    private data class StatusBar(val color: Int, val contrast: Boolean, val light: Boolean)
-
-    private fun lightAppearance(): Boolean = if (Build.VERSION.SDK_INT >= 30) {
-        val flags = window.insetsController?.systemBarsAppearance ?: 0
-        flags and WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS != 0
-    } else {
-        decor.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR != 0
-    }
-
-    private fun setLightAppearance(light: Boolean) {
-        if (Build.VERSION.SDK_INT >= 30) {
-            val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-            window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
-        } else {
-            val mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-            val flags = decor.systemUiVisibility
-            decor.systemUiVisibility = if (light) flags or mask else flags and mask.inv()
-        }
+        status.restore(fullscreen)
     }
 }
