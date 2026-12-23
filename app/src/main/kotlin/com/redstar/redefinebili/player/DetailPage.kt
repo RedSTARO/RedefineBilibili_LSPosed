@@ -51,7 +51,9 @@ internal class DetailPage(
         ) {
             return DetailStage.WAITING
         }
-        if (xy[0] != 0 || origin != (if (lease == null) inset else 0) ||
+        // On a foldable the host can swap back to a full-height portrait root while the
+        // status background remains black. In that case there is no top space to remove.
+        if (xy[0] != 0 || (origin != 0 && (lease != null || origin != inset)) ||
             root.bottom != (root.parent as? View)?.height || root.height + origin != decor.height ||
             root.childCount != 4 || root.getChildAt(0) !== area || root.getChildAt(1) !== header ||
             root.getChildAt(2) !== views.round || root.getChildAt(3) !== views.overlay ||
@@ -67,7 +69,7 @@ internal class DetailPage(
                 "header=${header.top},${header.height} round=${views.round.top},${views.round.height} " +
                 "children=${root.childCount} toolbar=${toolbar.top},${toolbar.translationY}"
         }
-        val source = StatusGap.inspect(root, decor, inset, lease) ?: return reject("no single owned top spacing") {
+        val source = StatusGap.inspect(root, decor, inset, lease) ?: return reject("unsupported top spacing") {
             generateSequence(root as View) { it.parent as? View }.take(8).joinToString("; ", " ") {
                 val lp = it.layoutParams as? ViewGroup.MarginLayoutParams
                 "${it.javaClass.simpleName}:top=${it.top},h=${it.height},p=${it.paddingTop},lp=${lp?.height}/${lp?.topMargin}"
@@ -76,10 +78,10 @@ internal class DetailPage(
         if (lease == null && previous != null) {
             // Leaving fullscreen can fit the same status bar a second time. Accept just one
             // fully remeasured replay, never a new owner, LayoutParams or inset.
-            if (!source.sameReservation(previous)) return reject("host replaced top spacing")
+            if (source !is StatusGap || !source.sameReservation(previous)) return reject("host replaced top spacing")
             allowInsetReplay = false
         }
-        if (previous == null) {
+        if (previous == null && (transport?.rootView !== decor || renderer?.rootView !== decor)) {
             // Player internals arrive asynchronously, after the host has already laid out its tabs.
             transport = views.video.findViewById<View>(views.controlId) ?: return waiting("transport")
             budget = 80
@@ -98,13 +100,13 @@ internal class DetailPage(
                 shadow.translationY != shadowOffset.toFloat() || shadow.top != 0 || shadow.width != decor.width ||
                 shadow.height < toolbar.height || shadow.height + inset > header.height)) return reject("shadow geometry")
 
-        if (lease == null) {
+        if (source is StatusGap && lease == null) {
             height = header.height
             gap = source
             source.remove()
             return DetailStage.WAITING
         }
-        if (shadow != null && shadowOffset == 0) {
+        if (shadow != null && shadowOffset != inset) {
             shadowOffset = inset
             shadow.translationY = inset.toFloat()
         }
@@ -155,7 +157,7 @@ internal class DetailPage(
     // Unrecognized interactive overlays must not acquire targets under status icons or the cutout.
     private fun unsafeTop(view: View, remaining: Int): Boolean {
         if (--budget < 0) return true
-        if (view === toolbar || !view.isLaidOut || view.width == 0 || view.height == 0 ||
+        if (view === toolbar || view.width == 0 || view.height == 0 ||
             view.visibility != View.VISIBLE || view.y >= remaining) return false
         // Exempt focus only, never click actions or the container's children.
         if (view.isClickable || view.isLongClickable || (view.isFocusable && !isPlayerFocusContainer(view))) {

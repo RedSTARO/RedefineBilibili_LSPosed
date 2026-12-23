@@ -1,5 +1,8 @@
 package com.redstar.redefinebili.player
 
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -77,16 +80,17 @@ internal class SplitPlayer private constructor(
 
     private fun updateTop(safeTop: Int, left: Int, right: Int) {
         val current = top
-        if (current != null && current.inset != safeTop) {
+        if (current != null && (current.inset != safeTop || current.paddingChanged())) {
+            // The host may dispatch the new orientation's padding after attaching the root.
             restoreTop(false)
             return
         }
-        if (current != null && root.isLayoutRequested && root.top == current.inset) return
+        if (current != null && root.isLayoutRequested && panel.top == 0) return
         val inset = current?.inset ?: 0
-        if (xy[1] + inset != safeTop || root.height <= safeTop || content.childCount != 1 ||
+        if (xy[1] != root.top || (current != null && root.top != 0) || root.height <= safeTop || content.childCount != 1 ||
             area.top != 0 || area.bottom != root.height || video.top != 0 || video.left != 0 ||
             video.width != area.width || video.height != area.height || !video.matrix.isIdentity ||
-            !panel.fillsBelow(inset) || !details.fillsBelow(inset) || !overlay.fillsBelow(inset) ||
+            !panel.fillsBelow(inset) || !details.fillsBelow(0) || !overlay.fillsBelow(inset) ||
             overlay.left != 0 || overlay.width != root.width || !overlay.matrix.isIdentity ||
             (current != null && !current.owned())
         ) {
@@ -96,10 +100,11 @@ internal class SplitPlayer private constructor(
         }
         if (current == null) {
             val lp = root.layoutParams as? FrameLayout.LayoutParams ?: return
-            if (lp.height != MATCH_PARENT || lp.width != MATCH_PARENT || root.top != safeTop) return
+            if (lp.height != MATCH_PARENT || lp.width != MATCH_PARENT || root.top != content.paddingTop + lp.topMargin) return
             val padded = content.paddingTop == safeTop && lp.topMargin == 0
             val margined = content.paddingTop == 0 && lp.topMargin == safeTop
-            if (!padded && !margined) return
+            val flush = content.paddingTop == 0 && lp.topMargin == 0
+            if (!padded && !margined && !flush) return
             val space = TopSpace(safeTop, lp)
             if (!space.available()) return
             top = space
@@ -107,7 +112,18 @@ internal class SplitPlayer private constructor(
             return // Only draw the shade once the player actually reaches the edge.
         }
         val fade = minOf(inset / 3, toolbar.height / 4)
-        if (!status.show(left, right, inset + fade, split = true)) rejectTop()
+        // Android uses one icon color for both panes. Dark comments need no scrim; on a
+        // light theme extend the same contrast protection over the adjacent status icons.
+        val coverBoth = lightDetails()
+        val shadeLeft = if (coverBoth) xy[0] else left
+        val shadeRight = if (coverBoth) xy[0] + root.width else right
+        if (!status.show(shadeLeft, shadeRight, inset + fade, edgeInset = inset)) rejectTop()
+    }
+
+    private fun lightDetails(): Boolean {
+        val solid = details.background as? ColorDrawable
+        if (solid != null && solid.alpha == 255 && solid.colorFilter == null) return Color.luminance(solid.color) > 0.18f
+        return details.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES
     }
 
     private fun setToolbarMargins(left: Int, right: Int) {
@@ -135,23 +151,34 @@ internal class SplitPlayer private constructor(
 
     /**
      * Keep the host's system-bar padding intact, including on fullscreen exit and root reuse.
-     * A FrameLayout can measure its only child through its top padding. The three non-video
-     * layers keep their old window bounds via MATCH_PARENT margins, so the host can animate
-     * the toolbar and its shadow independently. Never change the surface or its aspect ratio.
+     * Keep the toolbar and popup layer below the status bar. Move the comments inset inside
+     * its ConstraintLayout, so the actual themed background, not a copied color, fills the
+     * status area. The tab strip, comments, and their touch targets keep their old positions.
      */
     private inner class TopSpace(val inset: Int, private val page: FrameLayout.LayoutParams) {
-        private val layers = arrayOf(panel, details, overlay)
+        private val layers = arrayOf(panel, overlay)
         private val margins = layers.map { it.layoutParams as? MarginLayoutParams }
+        private val detailParams = details.layoutParams as? MarginLayoutParams
+        private val detailTop = details.paddingTop
         private val originalMargin = page.topMargin
-        private val padded = originalMargin == 0
-        private val clipped = content.clipToPadding && padded
+        private val originalPadding = content.paddingTop
+        private val clipped = content.clipToPadding && originalPadding != 0
 
-        fun available() = margins.all { it != null && it.height == MATCH_PARENT && it.topMargin == 0 }
+        fun available() = detailParams != null && detailParams.height == MATCH_PARENT && detailParams.topMargin == 0 &&
+            margins.all { it != null && it.height == MATCH_PARENT && it.topMargin == 0 }
+
+        private fun setDetailTop(value: Int) = with(details) {
+            if (isPaddingRelative) setPaddingRelative(paddingStart, value, paddingEnd, paddingBottom)
+            else setPadding(paddingLeft, value, paddingRight, paddingBottom)
+        }
 
         fun apply() {
             if (clipped) content.clipToPadding = false
-            page.topMargin = originalMargin - inset
-            root.layoutParams = page
+            if (page.topMargin != -originalPadding) {
+                page.topMargin = -originalPadding
+                root.layoutParams = page
+            }
+            setDetailTop(detailTop + inset)
             layers.forEachIndexed { i, view ->
                 val lp = checkNotNull(margins[i])
                 lp.topMargin = inset
@@ -159,14 +186,18 @@ internal class SplitPlayer private constructor(
             }
         }
 
-        fun owned() = (!padded || !content.clipToPadding) && content.paddingTop == inset - originalMargin &&
-            root.layoutParams === page && page.topMargin == originalMargin - inset &&
+        fun paddingChanged() = content.paddingTop != originalPadding
+
+        fun owned() = (originalPadding == 0 || !content.clipToPadding) &&
+            root.layoutParams === page && page.topMargin == -originalPadding &&
+            details.layoutParams === detailParams && detailParams?.topMargin == 0 && details.paddingTop == detailTop + inset &&
             layers.indices.all { layers[it].layoutParams === margins[it] && margins[it]?.topMargin == inset }
 
         fun restore(fullscreen: Boolean) {
             if (clipped && !content.clipToPadding) content.clipToPadding = true
-            if (root.layoutParams === page && page.topMargin == originalMargin - inset &&
-                (padded || (!fullscreen && content.paddingTop == 0))) {
+            if (details.paddingTop == detailTop + inset) setDetailTop(detailTop)
+            if (root.layoutParams === page && page.topMargin == -originalPadding && page.topMargin != originalMargin &&
+                (originalMargin == 0 || (!fullscreen && content.paddingTop == 0))) {
                 page.topMargin = originalMargin
                 root.layoutParams = page
             }
