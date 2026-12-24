@@ -182,4 +182,57 @@ class PortraitPlayerTest {
         assertFalse(player.update(inset))
         assertEquals(inset, content.paddingTop)
     }
+
+    @Test fun transientPlayerGestureFeedbackKeepsTheImmersiveLayout() {
+        layout()
+        assertFalse(player.update(inset)) // Consume the reservation first.
+        layout()
+        assertTrue(player.update(inset))
+        assertEquals(0, y(picture))
+        // The host draws the long-press speed chip above the player's own layers.
+        // It is feedback for the gesture, not page chrome competing with the icons.
+        val chip = FrameLayout(page).apply { isClickable = true; isLongClickable = true }
+        video.addView(chip, Frame(241, 95))
+        layout()
+        assertTrue(player.update(inset))
+        assertEquals(0, y(picture))
+        assertTrue(player.isVideoEdgeToEdge)
+        // Overlays beside the player still refuse and restore the reservation.
+        popup.addView(View(page).apply { isClickable = true }, 154, 154)
+        layout()
+        assertFalse(player.update(inset))
+        assertEquals(inset, content.paddingTop)
+    }
+
+    @Test fun pausedPageOverlayOnThePlayerKeepsTheImmersiveLayout() {
+        layout()
+        assertFalse(player.update(inset)) // Consume the reservation first.
+        layout()
+        assertTrue(player.update(inset))
+        assertEquals(0, y(picture))
+        // The paused page is drawn over the player itself.
+        video.addView(View(page).apply { isClickable = true }, Frame(100, 60))
+        layout()
+        assertTrue(player.update(inset))
+        assertEquals(0, y(picture))
+        assertTrue(player.isVideoEdgeToEdge)
+        // The same overlay on the page container beside the player still restores.
+        popup.addView(View(page).apply { isClickable = true }, Frame(60, 60))
+        layout()
+        assertFalse(player.update(inset))
+        assertEquals(inset, content.paddingTop)
+    }
+
+    @Test fun pageChromeBesideThePlayerStillRefusesTheTopBand() {
+        layout()
+        assertFalse(player.update(inset)) // Consume the reservation first.
+        layout()
+        assertTrue(player.update(inset))
+        assertEquals(0, y(picture))
+        // A clickable control in the toolbar column competes with the icons.
+        collapsing.addView(View(page).apply { isClickable = true }, Frame(100, 60))
+        layout()
+        assertFalse(player.update(inset))
+        assertEquals(inset, content.paddingTop)
+    }
 }
