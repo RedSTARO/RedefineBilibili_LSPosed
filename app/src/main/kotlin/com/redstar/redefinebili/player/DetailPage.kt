@@ -203,12 +203,37 @@ internal class DetailPage(
             view.visibility != View.VISIBLE || view.y >= remaining) return false
         // Exempt focus only, never click actions or the container's children.
         if (view.isClickable || view.isLongClickable || (view.isFocusable && !isPlayerFocusContainer(view))) {
-            trace("top control", view.javaClass.simpleName) { path(view) }
-            return true
+            if (!playerOverlay(view)) {
+                trace("top control", view.javaClass.simpleName) { path(view) }
+                return true
+            }
         }
         if (view is ViewGroup) {
             val limit = remaining - view.y.toInt() + view.scrollY
             for (i in 0 until view.childCount) if (unsafeTop(view.getChildAt(i), limit)) return true
+        }
+        return false
+    }
+
+    // One generic match for the player's own transient UI: the long-press speed chip,
+    // its locked toast and the paused page are attached to the player without owning
+    // its render/transport layers. Tearing the whole immersion down for any of them
+    // flickers the status band on every gesture. Overlays that own the player layers,
+    // or sit in the page chrome beside the player, still compete with the icons.
+    private fun playerOverlay(view: View): Boolean {
+        if (ownsPlayerLayers(view)) return false
+        var node: View? = view.parent as? View
+        while (node != null && node !== decor) {
+            if (node === views.video) return true
+            node = node.parent as? View
+        }
+        return false
+    }
+
+    private fun ownsPlayerLayers(view: View): Boolean {
+        if (view === renderer || view === transport) return true
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) if (ownsPlayerLayers(view.getChildAt(i))) return true
         }
         return false
     }
