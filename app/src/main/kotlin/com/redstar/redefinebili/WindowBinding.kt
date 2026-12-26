@@ -18,6 +18,7 @@ import com.redstar.redefinebili.player.DetailViews
 import com.redstar.redefinebili.player.FullscreenPlayer
 import com.redstar.redefinebili.player.ImmersivePlayer
 import com.redstar.redefinebili.player.SplitPlayer
+import com.redstar.redefinebili.player.StoryPlayer
 
 internal const val LOG_TAG = "RedefineBili"
 
@@ -40,7 +41,6 @@ internal interface PageViews {
 internal class WindowBinding(
     private val page: Activity,
     private val views: PageViews,
-    private val onFocus: (() -> Unit)? = null,
 ) :
     ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnWindowFocusChangeListener,
     View.OnAttachStateChangeListener, SharedPreferences.OnSharedPreferenceChangeListener {
@@ -48,11 +48,6 @@ internal class WindowBinding(
     private val prefs = page.preferences()
     private var settings = Options.read(prefs)
     private var running = false
-    private val notifyFocus = Runnable {
-        if (running && decor.hasWindowFocus() && !page.isFinishing && !page.isDestroyed) {
-            optional("window focus") { onFocus?.invoke() }
-        }
-    }
 
     fun start() {
         if (running) return
@@ -62,13 +57,11 @@ internal class WindowBinding(
         decor.viewTreeObserver.addOnWindowFocusChangeListener(this)
         prefs.registerOnSharedPreferenceChangeListener(this)
         if (decor.isLaidOut) onGlobalLayout()
-        if (decor.hasWindowFocus()) postFocus()
     }
 
     fun stop() {
         if (!running) return
         running = false
-        decor.removeCallbacks(notifyFocus)
         decor.removeOnAttachStateChangeListener(this)
         decor.viewTreeObserver.takeIf { it.isAlive }?.run {
             removeOnGlobalLayoutListener(this@WindowBinding)
@@ -86,16 +79,7 @@ internal class WindowBinding(
         optional("detach") { stop() }
     }
     override fun onWindowFocusChanged(focused: Boolean) {
-        if (focused) {
-            onGlobalLayout()
-            postFocus()
-        }
-    }
-
-    private fun postFocus() {
-        if (onFocus == null) return
-        decor.removeCallbacks(notifyFocus)
-        decor.post(notifyFocus)
+        if (focused) onGlobalLayout()
     }
 
     override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
@@ -163,7 +147,6 @@ internal fun Activity.canImmerse(safe: SafeArea): Boolean {
 /** Match a small, observed hierarchy, not a translated label, virtual node or adapter position. */
 internal class HostViews(
     private val page: Activity,
-    private val build: Long,
     private val ids: MutableMap<String, Int> = HashMap(),
 ) : PageViews {
     private val decor = page.window.decorView
@@ -171,13 +154,14 @@ internal class HostViews(
     private var dock: HostDock? = null
     private var player: ImmersivePlayer? = null
     private var split: SplitPlayer? = null
+    private var story: StoryPlayer? = null
     private var reportedVideoEdge = false
     internal val immersiveActive: Boolean get() = player?.isApplied == true || split?.isApplied == true
     internal val videoEdgeActive: Boolean get() = player?.isVideoEdgeToEdge == true || split?.isApplied == true
     private var primary: ViewGroup? = null
     private var secondary: View? = null
     private var attempts = 0
-    private val fullscreen = if (!home && build == BUILD_924) {
+    private val fullscreen = if (!home) {
         FullscreenPlayer(decor, id("control_container"), id("bbplayer_fullscreen_back"), ::detailShadow)
     } else null
     private var options: Options? = null
@@ -216,7 +200,7 @@ internal class HostViews(
         val body = find("content", parent) as? ViewGroup ?: return
         if (body.parent !== parent) return
         val compose = find("tab_host", parent) as? ViewGroup
-        val native = if (build == BUILD_924) find("bottom_navigation", parent) as? ViewGroup else null
+        val native = find("bottom_navigation", parent) as? ViewGroup
         val bar: ViewGroup
         val row: LinearLayout?
         if (compose?.parent === parent) {
@@ -271,8 +255,8 @@ internal class HostViews(
             secondary = row
             val round = find("round_container", parent) as? ViewGroup
             val overlay = find("fl_root_container", parent) as? ViewGroup
-            val controlId = if (build == BUILD_924) id("control_container") else 0
-            val detail = if (build == BUILD_924 && controlId != 0 && round?.parent === parent &&
+            val controlId = id("control_container")
+            val detail = if (controlId != 0 && round?.parent === parent &&
                 round.javaClass.name == "com.bilibili.playerbizcommonv2.view.RoundFrameLayout" &&
                 overlay?.parent === parent) {
                 DetailViews(video, round, overlay, controlId, find("shadow", collapsing)?.takeIf { it.parent === collapsing })
@@ -283,9 +267,28 @@ internal class HostViews(
 
     override fun update(options: Options, safe: SafeArea) {
         this.options = options
+        val wide = !home && decor.width > decor.height &&
+            !page.isInMultiWindowMode && !page.isInPictureInPictureMode
+        // A story can report a fullscreen player mode even while its comment sheet is
+        // docked. Handle the verified story layout independently of Theseus fullscreen.
+        if (story?.attached == false) {
+            story?.restore()
+            story = null
+        }
+        val fullscreenActive = fullscreen?.update(options.clearFullscreenShade) == true
+        if (wide && options.videoOnRight) {
+            if (story == null && split?.attached != true) story = StoryPlayer.bind(page.window, ::id)
+            story?.let {
+                split?.restore()
+                split = null
+                player?.restore(fullscreen = fullscreenActive)
+                it.update(safe)
+                return
+            }
+        } else story?.restore()
         // Check the actual mode before the portrait/insets gate: swiping down in vertical
         // fullscreen makes the status icons visible, but must never reinstall the inline shade.
-        if (fullscreen?.update(options.clearFullscreenShade) == true) {
+        if (fullscreenActive) {
             player?.restore(fullscreen = true)
             split?.restore(fullscreen = true)
             return
@@ -297,9 +300,7 @@ internal class HostViews(
             split = null
             attempts = 0
         }
-        if (!home && build == BUILD_924 && decor.width > decor.height &&
-            !page.isInMultiWindowMode && !page.isInPictureInPictureMode &&
-            (options.immersive || options.videoOnRight)) {
+        if (wide && (options.immersive || options.videoOnRight)) {
             player?.restore()
             // The host can reuse the very same portrait views on the next rotation.
             // A rejected or stale geometry from the old window must not follow them.
@@ -343,7 +344,7 @@ internal class HostViews(
             val toolbar = secondary ?: return
             val header = toolbar.parent?.parent as? View
             // A measured but auto-hidden toolbar still needs its safe position when revealed.
-            val hiddenRow = build == BUILD_924 && toolbar.visibility == View.INVISIBLE &&
+            val hiddenRow = toolbar.visibility == View.INVISIBLE &&
                 (toolbar.parent as? View)?.isShown == true
             if ((!toolbar.isShown && !hiddenRow) || toolbar.height <= 0 || header?.top != 0) restore()
             else {
@@ -361,5 +362,6 @@ internal class HostViews(
         fullscreen?.restore()
         player?.restore()
         split?.restore()
+        story?.restore()
     }
 }

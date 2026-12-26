@@ -30,10 +30,13 @@ private fun Class<*>.liveField(name: String, expected: Class<*>) = getDeclaredFi
     require(type == expected && !Modifier.isStatic(modifiers))
 }
 
-/** LiveHomeFragment.gf submits the assembled module list to its own SKAutoPageAdapter subclass. */
+/** LiveHomeFragment submits the assembled module list to its own SKAutoPageAdapter subclass. */
 internal class LiveHomeBanners(type: (String) -> Class<*>) {
     private val pages = type("$LIVE.infra.skadapterext.SKAutoPageAdapter")
-    private val adapter = type("ah81")
+    private val screen = "$LIVE.biz.livehome.indexfeed.ui.live.home"
+    private val adapter = type("$screen.LiveHomeFragment").declaredFields.single {
+        !Modifier.isStatic(it.modifiers) && it.type.superclass == pages
+    }.type
     private val module = type("$HOME.BiliLiveHomePage\$ModuleUnit")
     private val banner = type("$HOME.BiliLiveHomePage\$b")
     private val card = type("$HOME.BiliLiveHomePage\$Card")
@@ -45,9 +48,7 @@ internal class LiveHomeBanners(type: (String) -> Class<*>) {
     private val pic = image.liveMethod("getPic", String::class.java)
 
     init {
-        val screen = "$LIVE.biz.livehome.indexfeed.ui.live.home"
-        type("$screen.LiveHomeFragment").liveField("M", adapter)
-        require(adapter.superclass == pages && banner.superclass == module)
+        require(banner.superclass == module)
         // SKViewHolderFactory itself uses this generic parameter to register its item type.
         val factory = type("$screen.banner.LiveBannerV2ViewHolder\$a").genericSuperclass as ParameterizedType
         require(factory.actualTypeArguments.singleOrNull() == banner)
@@ -75,7 +76,7 @@ internal class LiveHomeBanners(type: (String) -> Class<*>) {
     }
 }
 
-/** 9.24 sends one right-side operation at a time. Leave existing entries to the host for replacement. */
+/** Expect a single right-side operation. Leave existing entries to the host for replacement. */
 internal class LiveRoomBanners(type: (String) -> Class<*>) {
     private val view = type("$LIVE.operation.base.LiveTopOperationRightListView")
     private val shown = view.liveField("c", List::class.java)

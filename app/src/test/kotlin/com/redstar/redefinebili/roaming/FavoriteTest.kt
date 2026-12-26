@@ -14,12 +14,20 @@ class FavoriteTest {
     private class Hold(val a: Int, val b: Any, val c: Any) : () -> Unit {
         override fun invoke() = error("binding must not open the picker by itself")
     }
-    private class TapRoute(val a: Int, val b: Any)
-    private class HoldRoute(val a: Int, val b: Any)
+    private class TapRoute(val a: Int, val b: Any) : (Int) -> Unit {
+        override fun invoke(id: Int) = error("must not click")
+    }
+    private class HoldRoute(val a: Int, val b: Any) : (Int) -> Unit {
+        override fun invoke(id: Int) = error("must not long press")
+    }
+    private class TypedTap(val a: Int, val b: (Int) -> Unit, val c: Any)
+    private class TypedHold(val a: Int, val b: (Int) -> Unit, val c: Any)
 
     private val binding = FavoriteItemBinding(
-        Item::class.java, Tap::class.java, Hold::class.java, TapRoute::class.java,
-        HoldRoute::class.java, Service::class.java, Entry::class.java,
+        Item::class.java,
+        FavoriteGesture(Tap::class.java, TapRoute::class.java, 0, 1, Any::class.java),
+        FavoriteGesture(Hold::class.java, HoldRoute::class.java, 0, 4, Any::class.java),
+        Service::class.java, Entry::class.java,
     )
     private val favorite = Item(4)
     private val service = Service(mapOf(4 to Entry()))
@@ -50,6 +58,24 @@ class FavoriteTest {
         for (i in source.indices) assertSame(if (i == 3) picker else source[i], mapped[i])
         assertSame(picker, binding.pickerArgs(args(row = favorite.copy()))?.get(3))
         assertNull(binding.pickerArgs(mapped.toList()))
+    }
+
+    @Test fun typedCallbacksMustMatchBothMergedBranchesAndTheSameService() {
+        val typed = FavoriteItemBinding(
+            Item::class.java,
+            FavoriteGesture(TypedTap::class.java, TapRoute::class.java, 1, 3, Function1::class.java),
+            FavoriteGesture(TypedHold::class.java, HoldRoute::class.java, 1, 2, Function1::class.java),
+            Service::class.java, Entry::class.java,
+        )
+        val tap = TypedTap(1, TapRoute(3, service), favorite)
+        val hold = TypedHold(1, HoldRoute(2, service), favorite)
+        fun map(first: Any = tap, second: Any = hold) = typed.pickerArgs(args(favorite, first, second))
+        assertSame(hold, map()?.get(3))
+        assertNull(map(TypedTap(0, tap.b, favorite)))
+        assertNull(map(TypedTap(1, TapRoute(1, service), favorite)))
+        assertNull(map(second = TypedHold(1, HoldRoute(4, service), favorite)))
+        assertNull(map(second = TypedHold(1, HoldRoute(2, Service(service.b)), favorite)))
+        assertNull(map(click, picker))
     }
 
     @Test fun otherButtonsAndMismatchedOwnersOrEntriesAreNotRebound() {

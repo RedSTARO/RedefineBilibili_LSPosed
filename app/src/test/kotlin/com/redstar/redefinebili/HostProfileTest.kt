@@ -1,9 +1,15 @@
 package com.redstar.redefinebili
 
+import android.app.Activity
+import com.bilibili.ship.theseus.detail.UnitedBizDetailsActivity
+import com.bilibili.video.story.StoryTransparentActivity
+import com.bilibili.video.story.StoryVideoActivity
+import com.bilibili.video.story.StoryVideoActivityLegacy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.danmaku.bili.MainActivityV2
 
 class HostProfileTest {
     @Test fun rejectOtherPackagesAndBackgroundProcesses() {
@@ -19,31 +25,25 @@ class HostProfileTest {
         assertFalse(inScope("com.redstar.bili.uitest", "com.redstar.bili.uitest", true))
     }
 
-    @Test fun integratedBuildDoesNotExpandTheOfficialWhitelist() {
-        assertTrue(supportsHostBuild(INTEGRATED_BILI, BUILD_924))
-        assertTrue(supportsHostBuild(BILI, BUILD_924))
-        assertTrue(supportsHostBuild(BILI, 9_200_300))
-        assertFalse(supportsHostBuild(INTEGRATED_BILI, 9_200_300))
-        assertFalse(supportsHostBuild(INTEGRATED_BILI, BUILD_924 + 1))
-        assertFalse(supportsHostBuild("com.redstar.bili.uitest", BUILD_924))
+    @Test fun missingPlayersDoNotBlockTheLauncherButMissingLauncherIsRejected() {
+        fun loader(hide: String) = object : ClassLoader(javaClass.classLoader) {
+            override fun loadClass(name: String): Class<*> {
+                if (name == hide) throw ClassNotFoundException(name)
+                return super.loadClass(name)
+            }
+        }
+        assertTrue(isBiliHost(loader(DETAILS)))
+        assertTrue(isBiliHost(loader(STORY)))
+        assertFalse(isBiliHost(loader(MAIN)))
     }
 
-    @Test fun official924IsAnExactBuildNotAVersionRange() {
-        assertTrue(supportsPage(BILI, 9_240_300, MAIN))
-        assertTrue(supportsPage(BILI, 9_240_300, DETAILS))
-        assertFalse(supportsPage(BILI, 9_240_300, "com.bilibili.video.story.StoryVideoActivity"))
-        assertFalse(supportsPage(BILI, 9_240_299, MAIN))
-        assertFalse(supportsPage(BILI, 9_240_301, DETAILS))
-    }
-
-    @Test fun versionAndActivitiesAreExplicit() {
-        assertTrue(supportsPage(BILI, 9_200_300, MAIN))
-        assertTrue(supportsPage(BILI, 9_200_300, DETAILS))
-        assertTrue(supportsPage(INTEGRATED_BILI, BUILD_924, MAIN))
-        assertTrue(supportsPage(INTEGRATED_BILI, BUILD_924, DETAILS))
-        assertFalse(supportsPage(INTEGRATED_BILI, 9_200_300, MAIN))
-        assertFalse(supportsPage(BILI, 9_200_300, "com.bilibili.video.story.StoryVideoActivity"))
-        assertFalse(supportsPage(BILI, 9_200_301, DETAILS))
+    @Test fun pagesMatchActivityClassesNotVersionNumbers() {
+        assertTrue(supportsPage(MainActivityV2::class.java))
+        assertTrue(supportsPage(UnitedBizDetailsActivity::class.java))
+        assertTrue(supportsPage(StoryVideoActivity::class.java))
+        assertTrue(supportsPage(StoryTransparentActivity::class.java))
+        assertFalse(supportsPage(Activity::class.java))
+        assertFalse(supportsPage(StoryVideoActivityLegacy::class.java))
     }
 
     @Test fun parentMayAlreadyHaveConsumedTheBottomInset() {

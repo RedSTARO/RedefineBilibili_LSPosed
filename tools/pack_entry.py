@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Adapted from RedefineNCM_NPatch contributors' integration tools; see THIRD_PARTY_NOTICES.md.
-"""Build a RedefineBili integration APK from the pinned official host with LSPosed build 876.
+"""Build a RedefineBili integration APK from a verified official host with LSPosed build 876.
 
 Keep the official package ID and use embedded mode with signature bypass disabled. The
 release module and the final APK use the same independent signing certificate. The host
@@ -27,13 +27,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / ".local/integration"
 LSPOSED_SHA = "3131020aa5c78485bf6a6671d2d20d938a82a67b77830583b5a1c0277a46df32"
 HOST = "tv.danmaku.bili"
-VERSION = "9.24.0"
-CODE = "9240300"
-OFFICIAL_SHA = "640808d91a9b8c51efe9056a984cddba3a67a99e2509dce52eb6b91dc0c1d09d"
 HOST_CERT = "93ba270f5521139ecafe4bb638ac5b1198bc548f62d9fd8f8580a079faf5910e"
 MODULE = "com.redstar.redefinebili"
 LABEL = "RedefineBili"
-RELEASE = "0.2.0"
 HOST_FACTORY = "com.bilibili.lib.tribe.core.internal.TribeAppComponentFactory"
 BOOTSTRAP_FACTORY = "top.nkbe.npatch.metaloader.LSPAppComponentFactoryStub"
 ASSETS = "assets/npatch/"
@@ -43,13 +39,10 @@ EXE = ".exe" if os.name == "nt" else ""
 
 @dataclass(frozen=True)
 class Profile:
-    version: str
-    code: str
     target: str
     host: Path
-    digest: str
     cert: str
-    # Signature-bypass policy. The official 9.24.0 host passes with bypass disabled.
+    # Signature bypass must remain disabled for every input.
     bypass: int = 0
     hide_libs: bool = False
     keep_signature: bool = False
@@ -57,7 +50,7 @@ class Profile:
 
 DEFAULT_PROFILE = "official-original"
 PROFILES = {
-    DEFAULT_PROFILE: Profile(VERSION, CODE, HOST, WORK / "official.apk", OFFICIAL_SHA, HOST_CERT),
+    DEFAULT_PROFILE: Profile(HOST, WORK / "official.apk", HOST_CERT),
 }
 
 
@@ -179,15 +172,14 @@ class Builder:
 
     def check_apk(self, path, label, profile):
         info = self.badging(path)
-        package = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", info)
+        package = re.search(r"^package: name='([^']+)'", info, re.MULTILINE)
         require(package, f"Unexpected {label} package")
         expected = {"host": HOST, "module": MODULE, "output": profile.target}[label]
         require(package[1] == expected, f"Wrong {label} package")
-        if label == "module":
-            require(package[3] == RELEASE, f"Wrong {label} version")
-        else:
-            require(package[2] == profile.code and package[3] == profile.version, f"Wrong {label} version")
-        return info, package
+        if label == "host":
+            require("launchable-activity: name='tv.danmaku.bili.MainActivityV2'" in info,
+                    "Expected the official phone launcher")
+        return info
 
     def manifest(self, path):
         tree = self.run(self.bt / ("aapt2" + EXE), "dump", "xmltree", path, "--file", "AndroidManifest.xml")
@@ -273,9 +265,10 @@ def main():
     parser.add_argument("--lsposed-jar", type=Path, default=WORK / "jar-v1.1.0-876-release.jar",
                         help="LSPosed build-876 JAR (SHA-256 " + LSPOSED_SHA + ")")
     parser.add_argument("--profile", choices=tuple(PROFILES), default=DEFAULT_PROFILE,
-                        help="Official 9.24.0 host with its original package ID (default)")
-    parser.add_argument("--host", type=Path, help="Override the local host path; its pinned SHA-256 must still match")
-    parser.add_argument("--module", type=Path, default=WORK / f"RedefineBili-{RELEASE}-module-release.apk")
+                        help="Official phone client with its original package ID (default)")
+    parser.add_argument("--host", type=Path, help="Path to the original, officially signed ARM64 APK")
+    parser.add_argument("--host-sha256", help="Additionally pin the expected digest of this input APK")
+    parser.add_argument("--module", type=Path, default=WORK / "RedefineBili-module-release.apk")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--keystore", type=Path, default=ROOT / ".local/signing/release.p12")
     parser.add_argument("--alias", default="redefinebili")
@@ -291,8 +284,10 @@ def main():
     key = args.keystore.resolve()
     output = args.output.resolve()
     require(lsposed.is_file() and sha(lsposed) == LSPOSED_SHA, f"Expected LSPosed build-876 JAR: {lsposed}")
-    require(host.is_file() and sha(host) == profile.digest,
-            f"Expected pinned {args.profile} {profile.version} host APK (SHA-256 {profile.digest}): {host}")
+    require(host.is_file(), f"Missing host APK: {host}")
+    host_digest = sha(host)
+    if args.host_sha256 is not None:
+        require(host_digest == args.host_sha256.lower(), "Host APK does not match --host-sha256")
     require(module.is_file(), f"Missing module APK: {module}")
     require(key.is_file(), f"Missing signing keystore: {args.keystore}")
     require(output not in (lsposed, host, module, key), "Output cannot replace an input")
@@ -303,11 +298,11 @@ def main():
     with tempfile.TemporaryDirectory(dir=WORK, prefix="entry-") as tmp_name:
         tmp = Path(tmp_name)
         builder = Builder(tmp, password)
-        host_info, _ = builder.check_apk(host, "host", profile)
+        host_info = builder.check_apk(host, "host", profile)
         require("application-debuggable" not in host_info and "arm64-v8a" in host_info, "Unexpected host build")
         require(builder.signers(host) == {profile.cert}, "Unexpected host signing certificate")
 
-        module_info, _ = builder.check_apk(module, "module", profile)
+        module_info = builder.check_apk(module, "module", profile)
         require("application-debuggable" not in module_info, "Release module must not be debuggable")
         builder.run(sys.executable, "-B", ROOT / "tools/check_module.py", module)
         module_signers = builder.signers(module)
@@ -335,7 +330,7 @@ def main():
         builder.run(*builder.java, "-cp", cp, "IntegrationEntry", host, staged[0], final,
                     key, args.alias, bootstrap, sensitive=True)
 
-        output_info, _ = builder.check_apk(final, "output", profile)
+        output_info = builder.check_apk(final, "output", profile)
         require("application-debuggable" not in output_info, "Output must not be debuggable")
         require("launchable-activity: name='tv.danmaku.bili.MainActivityV2'" in output_info,
                 "Expected the original launcher activity")
@@ -366,10 +361,11 @@ def main():
 
         verify_official_manifest(builder.manifest(host), builder.manifest(staged[0]), builder.manifest(final), config)
         builder.run(builder.bt / ("zipalign" + EXE), "-c", "4", final)
+        require(sha(host) == host_digest, "Host APK changed during the build")
 
         shutil.copy2(final, output)
         print(f"PASS: LSPosed build-876 APK with {len(host_digests)} intact host DEX entries written to", output)
-        print("package", profile.target, profile.version, profile.code, flush=True)
+        print("package", profile.target, "source sha256", host_digest, flush=True)
         print("sha256", sha(output), flush=True)
         print("signer", next(iter(module_signers)), flush=True)
         print("Signer differs from the source APK; the result cannot update that installed signer.", flush=True)

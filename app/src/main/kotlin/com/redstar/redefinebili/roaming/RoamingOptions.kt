@@ -8,7 +8,7 @@ internal enum class Group(val title: String) {
     PLAYBACK("播放与字幕"), SHARE("评论与分享"),
 }
 
-/** Keys, labels and grouping are shared by the settings editor and the 9.24 adapters. */
+/** Keys, labels and grouping are shared by the settings editor and the host adapters. */
 internal enum class Enhancement(val group: Group, val title: String) {
     SHOWING_BOTTOM_ITEMS(Group.HOME, "精简底栏，保留首页、动态和我的"),
     CUSTOMIZE_HOME_TAB(Group.HOME, "隐藏韩综和其他扩展分页"),

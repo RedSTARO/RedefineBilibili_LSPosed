@@ -79,9 +79,11 @@ internal class HostDock(
         ) return reject()
         val applyBar = base == null || !base.ownsBar(lp)
         if (base == null) {
+            // The Compose row can finish measuring before the host applies its first tab's
+            // bottom reservation. Wait for the next layout instead of disabling this window.
+            if (nativeRow == null && content.paddingBottom < height) return false
             if (lp.leftMargin != 0 || lp.rightMargin != 0 || lp.bottomMargin < 0 ||
-                bar.width != parent.width || abs(parent.height - bar.bottom - lp.bottomMargin) > 1 ||
-                (nativeRow == null && content.paddingBottom < height)
+                bar.width != parent.width || abs(parent.height - bar.bottom - lp.bottomMargin) > 1
             ) return reject()
             if (nativeRow != null) {
                 val body = content.layoutParams as? MarginLayoutParams ?: return reject()
@@ -134,7 +136,7 @@ internal class HostDock(
         }
         follow(wide)
         if (current.body != null) {
-            // 9.24 shares one body. Home supplies row-height padding; following and mall do
+            // Native tabs share one body. Home supplies row-height padding; following and mall do
             // not. Always subtract the active page's padding, never our previous margin.
             val delta = (required - content.paddingBottom).coerceAtLeast(0)
             if (current.delta != delta) {

@@ -31,12 +31,14 @@ android screen capture --device "$TEST_SERIAL" -o s.png      # 截图；--annota
 android input tap --device "$TEST_SERIAL" 'desc=模块设置'    # 选择器键：desc、id、text 等（content-desc/description 非法）
 ```
 
-- 实测 `android run` 部署 debug 包并前台化 `DemoActivity`；首装为 Standard Install，更新走 delta。
+- 旧版实测 `android run` 部署 debug 包并前台化 `DemoActivity`；首装为 Standard Install，更新走 delta。新版入口改为统一设置，须先从「更多 → 打开本地预览」进入，预览页齿轮可返回同一套设置。
 - `android layout` 比旧 `adb shell uiautomator dump`（`.local/*.xmltree` 手工流程）信息更全：带交互能力、状态与中心坐标，可直接喂给 `android input`。
 - 选择器点击要求目标应用在前台且元素匹配；`--match=first|single`、`--wait`、`--idle-timeout` 可调。
-- 通过 `adb devices` 选择已授权的测试设备，设置 `TEST_SERIAL`。每条命令均显式指定目标。
+- 用 `adb devices` 选定一台已授权的设备，设置 `TEST_SERIAL`。操作前检查目标应用是否在前台。
 
 ## 5. 产物检查与既有工具的关系
 
 - `android analyze app/build/outputs/apk/release/app-release-unsigned.apk` 输出包名、版本、声明权限、AGP 版本、R8 开关与 dex 启发混淆率——适合发布前快查。
 - `tools/check_module.py`（API 102 入口、作用域、组件与定义类冲突）与 `tools/pack_entry.py`、`tools/check_startup.py` 覆盖 LSPosed 集成特有检查，CLI 不认识 LSPosed 集成模式，**二者继续保留**，CLI 作补充而非替代。
+
+历史集成版的 AndroidX 类名冲突限制见 [INTEGRATE.md](INTEGRATE.md)。验收步骤见 [preview-settings.xml](../journeys/preview-settings.xml)。

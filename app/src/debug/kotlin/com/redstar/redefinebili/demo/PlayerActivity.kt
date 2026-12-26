@@ -19,7 +19,6 @@ import android.widget.LinearLayout.LayoutParams as Row
 import android.widget.ScrollView
 import android.widget.SeekBar
 import com.redstar.redefinebili.attachDemoPlayer
-import com.redstar.redefinebili.showSettings
 
 /** Offline controls preview; intentionally does not request audio focus or start media playback. */
 class PlayerActivity : Activity() {
@@ -56,7 +55,7 @@ class PlayerActivity : Activity() {
         controls.gravity = Gravity.CENTER_VERTICAL
         controls.addView(action(Glyph.BACK, "返回", Color.WHITE) { goBack() })
         controls.addView(View(this), Row(0, 0, 1f))
-        controls.addView(action(Glyph.SETTINGS, "模块设置", Color.WHITE) { showSettings(this) })
+        controls.addView(action(Glyph.SETTINGS, "模块设置", Color.WHITE) { openModuleSettings() })
         player.addView(controls, Frame(FILL, dp(52), Gravity.TOP))
         transport.gravity = Gravity.CENTER_VERTICAL
         transport.background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xB0000000.toInt(), 0))

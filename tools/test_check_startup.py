@@ -4,7 +4,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from check_startup import is_expected_launcher, main, main_exits
+from check_startup import is_expected_launcher, main, main_exits, module_started
 from pack_entry import HOST
 
 
@@ -12,6 +12,13 @@ ARGS = ["check_startup.py", "-s", "example:1111", "--apk", "test.apk"]
 
 
 class StartupCheckTest(unittest.TestCase):
+    def test_callback_matches_the_process_host_and_framework_not_release_numbers(self):
+        marker = f"RedefineBili: module=test host={HOST} target=35 sdk=37 framework=NPatch/example"
+        self.assertTrue(module_started(marker, HOST))
+        self.assertFalse(module_started(marker, HOST + ".other"))
+        self.assertFalse(module_started(marker.replace("NPatch/", "Other/"), HOST))
+        self.assertFalse(module_started(marker.replace("target=", "\ntarget="), HOST))
+
     def test_original_package_resolves_both_flattened_launcher_forms(self):
         self.assertTrue(is_expected_launcher(f"{HOST}/.MainActivityV2", HOST))
         self.assertTrue(is_expected_launcher(f"{HOST}/{HOST}.MainActivityV2", HOST))
@@ -64,11 +71,11 @@ class StartupCheckTest(unittest.TestCase):
     def test_mismatch_never_stops_the_installed_same_package_app(self, run, _digest):
         path = f"/data/app/~~abcd==/{HOST}-abcd==/base.apk"
         run.side_effect = [subprocess.CompletedProcess([], 0, text + "\n", "") for text in (
-            "device", "0", f"package:{HOST} versionCode:9240300", f"package:{path}", "b" * 64 + "  " + path,
+            "device", "0", f"package:{path}", "b" * 64 + "  " + path,
         )]
         with self.assertRaisesRegex(SystemExit, "does not match --apk; no process was stopped"):
             main()
-        self.assertEqual(run.call_count, 5)
+        self.assertEqual(run.call_count, 4)
         self.assertEqual(run.call_args.args[0][-2:], ["sha256sum", path])
 
 

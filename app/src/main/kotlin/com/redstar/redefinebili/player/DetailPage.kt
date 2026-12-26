@@ -6,7 +6,7 @@ import android.view.ViewGroup
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Only supplied by the adapter recognizing the 9.24 Theseus phone page. */
+/** Only supplied by the adapter recognizing the Theseus phone page. */
 internal class DetailViews(
     val video: ViewGroup,
     val round: ViewGroup,

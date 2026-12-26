@@ -16,6 +16,7 @@ class CommentsTest {
     private class Handler(val c: Service, val b: Session?) : Events
     private class Fragment(val R: Events?) {
         fun Hf(value: Boolean) { check(value) }
+        fun Ff(value: Boolean) { check(value) }
     }
 
     private val host = mapOf(
@@ -34,6 +35,14 @@ class CommentsTest {
 
     private fun fragment(parts: Int, interactive: Boolean = false, duration: Long = 60) =
         Fragment(Handler(Service(Ugc(List(parts) { Unit }, Video(interactive))), Session(duration)))
+
+    @Test fun timestampSetterRequiresTheMatchingExternalHandlerAndUgcArchive() {
+        val renamed = host + mapOf("idw" to Events::class.java, "osa" to Video::class.java)
+        val collision = renamed + ("osa" to Any::class.java)
+        assertEquals("Ff", CommentTimeLinks(renamed::getValue).setter.name)
+        assertEquals("Hf", CommentTimeLinks(collision::getValue).setter.name)
+        assertEquals("Hf", CommentTimeLinks(host::getValue).setter.name)
+    }
 
     @Test fun onlyExtendTheTwoKnownVideoShapesAndRespectTheSwitch() {
         val links = CommentTimeLinks(host::getValue)
@@ -79,7 +88,16 @@ class CommentsTest {
 
     private open class Base(val data: Any?)
     private class Card(data: Any?) : Base(data) { fun q0() = "" }
+    private class RenamedCard(data: Any?) : Base(data) { fun x0() = "" }
     private class Metrics(val fans: Int, val archives: Int)
+
+    @Test fun renamedSearchCardExpandsOnlyTheVerifiedFormatter() {
+        val renamed = host + mapOf("vo13" to RenamedCard::class.java, "rjp" to Base::class.java)
+        val card = CommentCreatorCounts(renamed::getValue)
+        assertEquals("x0", card.formatter.name)
+        assertEquals("12349粉丝　15个视频", card.expand(RenamedCard(Metrics(12349, 15)), "1.2万粉丝　15个视频"))
+        assertNull(card.expand(Card(Metrics(12349, 15)), "1.2万粉丝　15个视频"))
+    }
 
     @Test fun preserveSearchCardWordingAndFullWidthSeparator() {
         val card = CommentCreatorCounts(host::getValue)

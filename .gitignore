@@ -13,3 +13,25 @@ local.properties
 *.pfx
 *.idsig
 __pycache__/
+
+# Local devices, credentials and build or diagnostic artifacts
+device_analysis/
+captures/
+.env
+.env.*
+*.local.properties
+keystore.properties
+signing.properties
+secrets.properties
+*.pem
+*.key
+*.dex
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite*
+*.log
+*.hprof
+*.pcap*
+*.bugreport

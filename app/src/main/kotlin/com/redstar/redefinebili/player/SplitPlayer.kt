@@ -12,7 +12,7 @@ import android.widget.FrameLayout
 import com.redstar.redefinebili.Options
 import com.redstar.redefinebili.SafeArea
 
-/** 9.24 theseus_united_large_video_details. Both panes are children of a single ConstraintLayout. */
+/** theseus_united_large_video_details: both panes are children of a single ConstraintLayout. */
 internal class SplitPlayer private constructor(
     window: Window,
     private val content: FrameLayout,

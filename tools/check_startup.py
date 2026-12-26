@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
-from pack_entry import ASSETS, DEFAULT_PROFILE, HOST, PROFILES, RELEASE, sha, verify_config
+from pack_entry import ASSETS, DEFAULT_PROFILE, HOST, PROFILES, sha, verify_config
 
 
 def is_expected_launcher(component, target):
@@ -18,6 +18,11 @@ def is_expected_launcher(component, target):
     if activity.startswith("."):
         activity = package + activity
     return package == target and activity == HOST + ".MainActivityV2"
+
+
+def module_started(logs, target):
+    return any("module=" in line and f" host={target} " in line and "framework=NPatch/" in line
+               for line in logs.splitlines())
 
 
 def main_exits(history, target):
@@ -87,9 +92,7 @@ def main():
     user = shell("am", "get-current-user")
     if not user.isascii() or not user.isdecimal():
         raise SystemExit("Unable to resolve the device's current Android user")
-    installed = shell("pm", "list", "packages", "--user", user, "--show-versioncode", target)
-    if f"package:{target} versionCode:{profile.code}" not in installed.splitlines():
-        raise SystemExit(f"Expected integration package {target} at build {profile.code}")
+    # Match the actual installed artifact, not a version shared by unrelated builds.
     path = shell("pm", "path", "--user", user, target)
     pattern = r"package:(/data/app/(?:[A-Za-z0-9_~+=-]+/)*" + re.escape(target) + r"-[A-Za-z0-9_~+=-]+/base\.apk)"
     match = re.fullmatch(pattern, path)
@@ -129,7 +132,6 @@ def main():
         exited()
     if not process.isdecimal():
         raise SystemExit("Expected a single main process")
-    marker = f"module={RELEASE} host={profile.version}/{profile.code} "
     expected_level = f"Signature bypass level: {profile.bypass}"
     deadline = time.monotonic() + 20.0
     logs = ""
@@ -142,8 +144,7 @@ def main():
             focused = True
             logs = shell("logcat", "-b", "main", "-d", "-T", since + ".000", "--pid=" + process,
                          "-s", "RedefineBili:I", "NPatch:I")
-            marker_seen = any(marker in line and "framework=NPatch/" in line
-                              for line in logs.splitlines())
+            marker_seen = module_started(logs, target)
             if marker_seen:
                 break
         time.sleep(1)

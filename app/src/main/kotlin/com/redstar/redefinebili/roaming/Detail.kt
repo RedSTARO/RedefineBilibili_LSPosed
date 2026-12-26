@@ -10,18 +10,33 @@ private const val TAGS = "$PAGE.intro.module.tags"
 private const val VIEW = "com.bapis.bilibili.app.viewunite"
 private const val AD = "com.bilibili.adcommon.data.model"
 
-/** 9.24 ships both generations. Work on the assembled UI lists, not the shared reply or player. */
+/** Both renderers can coexist. Work on the assembled UI lists, not the shared reply or player. */
 internal fun RoamingHooks.installDetail() {
-    section("detail tabs") { detailTabs("sc80", OLD, "a", "c") }
-    section("detail tabs 2") { detailTabs("rc80", NEW, "b", "k") }
-    section("detail labels") { detailLabels("bir2", "ffp") }
-    section("detail labels 2") { detailLabels("$TAGS.TagsData", "$TAGS.a") }
+    section("detail tabs") {
+        val pager = type("$OLD.united.page.tab.TheseusTabPagerService")
+        detailTabs(pager.getDeclaredField("g").type, OLD, "a", "c")
+    }
+    section("detail tabs 2") {
+        val pager = type("$PAGE.tab.TheseusTabPagerService\$6").getDeclaredField("this\$0").type
+        pager.detailField("g", type("$PAGE.report.PageReportService"))
+        detailTabs(pager.getDeclaredField("e").type, NEW, "b", "k")
+    }
+    section("detail labels") {
+        val component = "$OLD.united.page.intro.module.tags.TagsComponent"
+        val continuation = type("kotlin.coroutines.Continuation")
+        val model = type("$component\$bind\$2\$2\$1").declaredMethods.single {
+            it.name == "invoke" && it.parameterCount == 3 && it.parameterTypes[0] == Int::class.java &&
+                it.parameterTypes[2] == continuation && !it.isBridge
+        }.parameterTypes[1]
+        detailLabels(model, type("$component\$b").getDeclaredField("e").type)
+    }
+    section("detail labels 2") { detailLabels(type("$TAGS.TagsData"), type("$TAGS.a")) }
 
     section("detail intro") {
         // RunningUIComponent.c identifies the creating service, even for an obfuscated view.
         val row = type("com.bilibili.app.gemini.ui.RunningUIComponent")
         val binding = row.detailField("c", type("kotlin.jvm.functions.Function1"))
-        introRows("ivp1", "$VIEW.v1.IntroductionTab", row) {
+        introRows("mbr1", "ivp1", "$VIEW.v1.IntroductionTab", row) {
             detailBindingOption(binding.get(it)?.javaClass?.name)
         }
     }
@@ -30,10 +45,20 @@ internal fun RoamingHooks.installDetail() {
         val module = type("$PAGE.view.f")
         val source = row.detailField("a", module)
         val kind = module.detailField("a", type("$VIEW.common.KModuleType"))
-        val payload = module.detailField("b", type("kvs2"))
-        introRows("jvp1", "$PAGE.view.e", row) { item ->
+        val payload = module.getDeclaredField("b").apply {
+            require(!Modifier.isStatic(modifiers) && type.isInterface)
+            isAccessible = true
+        }
+        // The same short name can also mean ReserveCalendarInfo. Verify the wrapped
+        // data as well as the oneof interface before removing a live reservation.
+        val live = "$PAGE.intro.module.liveorder"
+        fun reserve(name: String) = type("$live.$name").asSubclass(payload.type).also {
+            it.detailField("a", type("$live.DetailReserveData"))
+        }
+        val liveRow = matchHost({ reserve("f") }, { reserve("g") })
+        introRows("nbr1", "jvp1", "$PAGE.view.e", row) { item ->
             val data = source.get(item) ?: return@introRows null
-            detailModuleOption(kind.get(data)?.javaClass?.name, payload.get(data)?.javaClass?.name)
+            detailModuleOption(kind.get(data)?.javaClass?.name, payload.get(data)?.javaClass?.name, liveRow.name)
         }
     }
 
@@ -43,7 +68,8 @@ internal fun RoamingHooks.installDetail() {
         after(present, REMOVE_ELEC_BUTTON) { _, _, _ -> false }
     }
     section("detail charge 2") {
-        val button = type("$VIEW.v1.w0").detailMethod("getElecPlusBtn", type("$VIEW.v1.KButton"))
+        val user = type("$VIEW.v1.KViewReply").getDeclaredMethod("getReqUser").returnType
+        val button = user.detailMethod("getElecPlusBtn", type("$VIEW.v1.KButton"))
         after(button, REMOVE_ELEC_BUTTON) { _, _, _ -> null }
     }
     for (name in listOf("getIsView", "getIsThumb")) section("detail guide $name") {
@@ -83,33 +109,38 @@ internal fun RoamingHooks.installDetail() {
         after(gate, BLOCK_PLAY_PAUSE_AD) { _, _, _ -> false }
     }
     section("detail paused ads 2") {
-        val ad = type("cpz1").asSubclass(type("kntr.app.ad.biz.videodetail.pausedpage.api.PausedPageAdCapability"))
-        after(ad.detailMethod("getEnabled", Boolean::class.java), BLOCK_PLAY_PAUSE_AD) { _, _, _ -> false }
+        val capability = type("kntr.app.ad.biz.videodetail.pausedpage.api.PausedPageAdCapability")
+        fun gate(name: String) = type(name).asSubclass(capability).detailMethod("getEnabled", Boolean::class.java)
+        after(matchHost({ gate("b512") }, { gate("cpz1") }), BLOCK_PLAY_PAUSE_AD) { _, _, _ -> false }
     }
 }
 
-private fun RoamingHooks.detailTabs(model: String, root: String, activityName: String, introName: String) {
+private fun RoamingHooks.detailTabs(model: Class<*>, root: String, activityName: String, introName: String) {
     val page = type("$root.united.page.tab.TabPage")
     val activity = type("$root.ogv.tabpage.$activityName").asSubclass(page)
     val intro = type("$root.united.page.tab.$introName").asSubclass(page)
-    val ctor = type(model).getDeclaredConstructor(List::class.java, String::class.java, String::class.java)
+    activity.detailField("a", Map::class.java)
+    model.detailField("a", List::class.java)
+    val ctor = model.getDeclaredConstructor(List::class.java, String::class.java, String::class.java)
     before(ctor, BLOCK_ACTIVITY_TAB) { _, args -> detailTabArgs(args, page, intro, activity) }
 }
 
-private fun RoamingHooks.detailLabels(model: String, cellName: String) {
-    val cell = type(cellName)
+private fun RoamingHooks.detailLabels(owner: Class<*>, cell: Class<*>) {
     val kind = cell.detailField("g", String::class.java)
-    val owner = type(model)
     val ctor = owner.getDeclaredConstructor(List::class.java, Boolean::class.java)
     before(ctor, BLOCK_ACTIVITY_LABEL) { _, args -> detailLabelArgs(args, 0, cell, kind::get) }
-    if (model == "$TAGS.TagsData") {
+    if (owner.name == "$TAGS.TagsData") {
         val initial = owner.getDeclaredConstructor(Int::class.java, List::class.java, Boolean::class.java)
         before(initial, BLOCK_ACTIVITY_LABEL) { _, args -> detailLabelArgs(args, 1, cell, kind::get) }
     }
 }
 
-private fun RoamingHooks.introRows(mapper: String, input: String, row: Class<*>, identify: (Any) -> Enhancement?) {
-    val build = type(mapper).detailMethod("a", List::class.java, type(input))
+private fun RoamingHooks.introRows(
+    mapper: String, alternate: String, input: String, row: Class<*>, identify: (Any) -> Enhancement?,
+) {
+    val tab = type(input)
+    fun resolve(name: String) = type(name).detailMethod("a", List::class.java, tab)
+    val build = matchHost({ resolve(mapper) }, { resolve(alternate) })
     after(build, BLOCK_LIVE_ORDER, BLOCK_FAN_GUIDE, BLOCK_BANGUMI_PAGE_ADS) { _, _, result ->
         detailList(result, row) { item -> identify(item)?.let(::enabled) == true } ?: result
     }
@@ -132,8 +163,8 @@ internal fun detailBindingOption(binding: String?): Enhancement? = when (binding
 }
 
 /** Check both the module tag and its oneof value. Never filter a whole family of intro items. */
-internal fun detailModuleOption(kind: String?, payload: String?): Enhancement? = when (kind) {
-    "$VIEW.common.KModuleType\$LIVE_ORDER" -> BLOCK_LIVE_ORDER.takeIf { payload == "$PAGE.intro.module.liveorder.g" }
+internal fun detailModuleOption(kind: String?, payload: String?, liveRow: String): Enhancement? = when (kind) {
+    "$VIEW.common.KModuleType\$LIVE_ORDER" -> BLOCK_LIVE_ORDER.takeIf { payload == liveRow }
     "$VIEW.common.KModuleType\$COVENANTER" -> BLOCK_FAN_GUIDE.takeIf { payload == "$NEW.ugc.intro.upguardian.a" }
     "$VIEW.common.KModuleType\$FOLLOW_LAYER" -> BLOCK_FAN_GUIDE.takeIf { payload == "$PAGE.view.f\$j" }
     "$VIEW.common.KModuleType\$ACTIVITY_ENTRANCE" -> BLOCK_BANGUMI_PAGE_ADS.takeIf { payload == "$PAGE.view.f\$c" }

@@ -1,5 +1,7 @@
 # Journey: 预览包设置入口与悬浮底栏切换
 
+> 本次结果对应统一设置迁移之前的旧版 Journey；新版步骤尚未在设备上重新执行。
+
 执行环境：Android 17 / API 37。以下命令用 `TEST_SERIAL` 指代测试设备。
 执行日期：2026-12-21。执行方式：android-cli 技能逐步执行 `journeys/preview-settings.xml`。
 

@@ -12,7 +12,7 @@ private fun Class<*>.field(name: String, expected: Class<*>) = getDeclaredField(
     isAccessible = true
 }
 
-// 924 restores the pager index *after* Af and the bottom route *after* smj1.a. Do not guess
+// The host restores the pager index and bottom route after building the lists. Do not guess
 // either selection during restoration. Only test for state on these two instances; never read it.
 private fun RoamingHooks.restoring() = type("androidx.fragment.app.Fragment")
     .field("mSavedFragmentState", Bundle::class.java)
@@ -25,17 +25,29 @@ internal fun RoamingHooks.installHome() {
         val convert = type("$MAIN2.resource.MainResourceManager")
             .getDeclaredMethod("d", Int::class.javaPrimitiveType, List::class.java)
         require(Modifier.isStatic(convert.modifiers) && convert.returnType == List::class.java)
-        val action = type("cun1").field("d", String::class.java)
+        val route = type("$MAIN2.resource.o").getDeclaredField("c").type
+        fun menuAction(name: String) = type(name).run {
+            field("c", route)
+            field("m", Map::class.java)
+            field("d", String::class.java)
+        }
+        val action = matchHost({ menuAction("fap1") }, { menuAction("cun1") })
         after(convert, Enhancement.PURIFY_GAME) { _, _, original ->
             val menu = original as? List<*> ?: return@after original
+            if (menu.any { !action.declaringClass.isInstance(it) }) return@after original
             val kept = menu.filterNotTo(ArrayList()) { isGameMenu(action.get(it) as? String) }
             if (kept.size == menu.size) original else kept
         }
     }
     section("home activity entrance") {
         // HomeMenuDataProvider gates insertion of action://fission/entrance_menu on this predicate.
-        val visible = type("qhd0").getDeclaredMethod("d")
-        require(Modifier.isStatic(visible.modifiers) && visible.returnType == booleanType)
+        val model = type("tv.danmaku.bili.ui.main.event.model.EventEntranceModel")
+        fun entrance(name: String) = type(name).run {
+            val data = getDeclaredField("a")
+            require(Modifier.isStatic(data.modifiers) && data.type == model)
+            getDeclaredMethod("d").also { require(Modifier.isStatic(it.modifiers) && it.returnType == booleanType) }
+        }
+        val visible = matchHost({ entrance("afe0") }, { entrance("qhd0") })
         after(visible, Enhancement.BLOCK_TOP_ACTIVITY) { _, _, _ -> false }
     }
     section("recommendation guidance") {
@@ -48,8 +60,10 @@ internal fun RoamingHooks.installHome() {
 
 private fun RoamingHooks.installTopTabs() {
     val home = type("$MAIN2.HomeFragmentV2")
-    val build = home.getDeclaredMethod("Af", List::class.java)
-    require(!Modifier.isStatic(build.modifiers) && build.returnType == List::class.java)
+    val build = home.declaredMethods.single {
+        !Modifier.isStatic(it.modifiers) && it.returnType == List::class.java &&
+            it.parameterTypes.singleOrNull() == List::class.java
+    }
     val saved = restoring()
     val page = type("com.bilibili.lib.homepage.startdust.secondary.BasePrimaryMultiPageFragment\$b")
     val current = home.field("a0", page)
@@ -80,16 +94,22 @@ private fun RoamingHooks.installTopTabs() {
 }
 
 private fun RoamingHooks.installBottomTabs() {
-    // smj1 resolves routes and invalid fragments before handing these descriptors to onCreate/Kf.
-    val provider = type("smj1")
+    // Resolve the concrete provider through the frame's abstract accessor. Both the
+    // accessor name and the obfuscated provider type can change independently.
     val frame = type(FRAME)
     val tab = type("$FRAME\$o")
+    val providerApi = type("$FRAME\$n")
+    val provider = frame.declaredMethods.single {
+        Modifier.isAbstract(it.modifiers) && it.parameterCount == 0 && providerApi.isAssignableFrom(it.returnType)
+    }.returnType
     val source = provider.field("a", type("$MAIN2.MainFragment"))
     val build = provider.getDeclaredMethod("a")
     val saved = restoring()
     val previous = frame.field("a0", List::class.java)
-    val selected = frame.getDeclaredMethod("lf")
-    require(!Modifier.isStatic(build.modifiers) && build.returnType == List::class.java && selected.returnType == tab)
+    val selected = frame.declaredMethods.single {
+        !Modifier.isStatic(it.modifiers) && it.parameterCount == 0 && it.returnType == tab
+    }
+    require(!Modifier.isStatic(build.modifiers) && build.returnType == List::class.java)
     val model = type("$MAIN2.resource.o")
     val resource = tab.field("c", model)
     val id = model.field("a", String::class.java)

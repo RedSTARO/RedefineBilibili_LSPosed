@@ -13,7 +13,7 @@ class LiveBannersTest {
         fun appendPageItems(items: List<*>, hasNext: Boolean) = Unit
     }
     class Home : Pages()
-    class Fragment(@JvmField val M: Home)
+    class Fragment(@JvmField val renamedAdapter: Home)
     open class Factory<T>
     class BannerFactory : Factory<Carousel>()
     class OtherFactory : Factory<Module>()
@@ -33,7 +33,6 @@ class LiveBannersTest {
 
     private fun host(name: String): Class<*> = when (name.substringAfterLast('.')) {
         "SKAutoPageAdapter" -> Pages::class.java
-        "ah81" -> Home::class.java
         "LiveHomeFragment" -> Fragment::class.java
         "LiveBannerV2ViewHolder\$a" -> BannerFactory::class.java
         "BiliLiveHomePage\$ModuleUnit" -> Module::class.java

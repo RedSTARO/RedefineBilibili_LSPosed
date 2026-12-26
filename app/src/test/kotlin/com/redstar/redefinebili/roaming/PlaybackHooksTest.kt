@@ -46,7 +46,10 @@ class PlaybackHooksTest {
     object Detail
     class Start(@JvmField val d: Any = Fast, @JvmField val e: Business = Business.UGC)
     class Screen(private val half: Boolean) { fun f() = this; fun c() = half }
-    class Player(private val preference: Preference) { fun x() = preference }
+    class Player(private val preference: Preference) {
+        fun x() = preference
+        fun f() = Tier(16)
+    }
     class Strategy(
         @JvmField val b: Player = Player(Specific(Tier(64))),
         @JvmField val e: Start = Start(),
@@ -54,7 +57,8 @@ class PlaybackHooksTest {
         @JvmField val h: Any = Detail,
     ) {
         @Suppress("UNUSED_PARAMETER")
-        fun m(item: Item, preference: Preference, explicit: Boolean) = item
+        fun renamedPrepare(item: Item, preference: Preference, explicit: Boolean) = item
+        fun unrelated(item: Item, preference: Preference, count: Int) = item
     }
     object ManualSettings {
         @JvmStatic fun isQualityAutoSwitch() = false
@@ -70,16 +74,13 @@ class PlaybackHooksTest {
     }
 
     private fun adapter(settings: Class<*> = ManualSettings::class.java) = PlaybackQuality { name ->
-        when (name.substringAfterLast('.')) {
-            "QualityStrategyService" -> Strategy::class.java
-            "DetailQualityStrategyProfile" -> Detail::class.java
-            "j\$b" -> Fast::class.java
-            "zv13" -> Preference::class.java
-            "zv13\$a" -> Auto::class.java
-            "zv13\$b" -> Specific::class.java
-            "wdj" -> Tier::class.java
-            "c\$b" -> Item::class.java
-            "PlayerSettingHelper" -> settings
+        when (name) {
+            "com.bilibili.ship.theseus2.united.page.videoquality.QualityStrategyService" -> Strategy::class.java
+            "com.bilibili.ship.theseus2.united.page.videoquality.DetailQualityStrategyProfile" -> Detail::class.java
+            "${Any::class.java.name}\$b" -> Fast::class.java
+            "${Preference::class.java.name}\$a" -> Auto::class.java
+            "${Preference::class.java.name}\$b" -> Specific::class.java
+            "com.bilibili.playerbizcommon.utils.PlayerSettingHelper" -> settings
             else -> error(name)
         }
     }
@@ -88,6 +89,7 @@ class PlaybackHooksTest {
     private val fastStart = listOf(item, Auto, false)
 
     @Test fun qualityReusesSavedObjectAndLeavesRangeEnforcementToHost() {
+        assertEquals("renamedPrepare", adapter().prepare.name)
         val selection = Specific(Tier(64))
         val replacement = checkNotNull(adapter().followSelected(Strategy(Player(selection)), fastStart))
         assertSame(item, replacement[0])

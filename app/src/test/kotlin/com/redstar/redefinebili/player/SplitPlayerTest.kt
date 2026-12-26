@@ -23,7 +23,6 @@ import com.bilibili.playerbizcommonv2.view.RoundFrameLayout
 import com.bilibili.ship.theseus.united.widget.TheseusAncestorLayout
 import com.bilibili.ship.theseus.united.widget.TouchAwareConstraintLayout
 import com.bilibili.ship.theseus.united.widget.TouchAwareToolbar
-import com.redstar.redefinebili.BUILD_924
 import com.redstar.redefinebili.HostViews
 import com.redstar.redefinebili.Options
 import com.redstar.redefinebili.SafeArea
@@ -97,11 +96,11 @@ class SplitPlayerTest {
         page.setContentView(root)
         content.setPadding(0, safe.top, 0, 0)
         layout()
-        host = adapter(BUILD_924)
+        host = adapter()
     }
 
     // These IDs are resources of the host application, not of the module APK.
-    private fun adapter(build: Long) = HostViews(page, build, HashMap(ids))
+    private fun adapter() = HostViews(page, HashMap(ids))
 
     @After fun cleanup() {
         if (::host.isInitialized) host.restore()
@@ -453,7 +452,7 @@ class SplitPlayerTest {
         phone.addView(header, MATCH_PARENT, 941)
         phone.addView(comments, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { topMargin = 941 })
         phone.addView(popup)
-        host = adapter(BUILD_924)
+        host = adapter()
         val portrait = SafeArea(top = 140)
         repeat(3) { pass ->
             update()
@@ -497,9 +496,7 @@ class SplitPlayerTest {
         }
     }
 
-    @Test fun unknownOrOlderLayoutIsUntouchedAndHostChangesWinOnRestore() {
-        adapter(9_200_300L).update(right, safe)
-        checkPanes(swapped = false, edge = false)
+    @Test fun unknownLayoutIsUntouchedAndHostChangesWinOnRestore() {
         assertNull(SplitPlayer.bind(window) { 0 })
         val extra = View(page)
         root.addView(extra)

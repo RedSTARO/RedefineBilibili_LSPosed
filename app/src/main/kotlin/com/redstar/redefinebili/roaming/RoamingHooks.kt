@@ -9,6 +9,23 @@ import java.lang.reflect.Modifier
 internal typealias Before = (Any?, List<Any?>) -> Array<Any?>?
 internal typealias After = (Any?, List<Any?>, Any?) -> Any?
 
+/** Probe complete signatures before installing a hook. Never retry registration or a host call. */
+internal fun <T : Any> matchHost(vararg candidates: () -> T): T {
+    require(candidates.isNotEmpty())
+    for (index in 0 until candidates.lastIndex) {
+        try {
+            return candidates[index]()
+        } catch (failure: Throwable) {
+            when (failure) {
+                is ClassNotFoundException, is NoSuchFieldException, is NoSuchMethodException,
+                is ClassCastException, is IllegalArgumentException, is NoSuchElementException, is LinkageError -> continue
+                else -> throw failure
+            }
+        }
+    }
+    return candidates.last().invoke() // Let the feature's section report a final mismatch.
+}
+
 /** The framework call is outside both exception guards. Never replay a failed host operation. */
 internal class PresentationHook(
     target: Executable,

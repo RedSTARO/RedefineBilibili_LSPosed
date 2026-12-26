@@ -19,6 +19,11 @@ class FeedTest {
         override val extra: Extra = Extra(1),
     ) : Holder
     private class Child(val type: String)
+    private class BannerHolder(val r: Banner)
+    private object TopView {
+        @JvmStatic fun fromChild(child: Child, type: String, enabled: Boolean) =
+            Banner(if (enabled) listOf(child) else emptyList<Child>(), type)
+    }
     private class Banner(
         private val items: List<*>,
         override val cardType: String = "banner_v8",
@@ -35,6 +40,7 @@ class FeedTest {
     }
     private class Append(val c: Int)
     private class Scroll
+    private class MergedScroll(val a: Int)
     private class Tab(val cityId: Long = 0, val anchor: String? = null)
 
     private fun resolve(name: String): Class<*> = when (name) {
@@ -43,15 +49,13 @@ class FeedTest {
         "com.bilibili.pegasus.BizType" -> Biz::class.java
         "com.bilibili.pegasus.data.base.BasePegasusData" -> Card::class.java
         "com.bilibili.pegasus.data.component.ArgsData" -> Args::class.java
-        "b2g0" -> Scroll::class.java
-        "z702" -> Append::class.java
-        "gje" -> Banner::class.java
-        "ede" -> Child::class.java
+        "com.bilibili.pegasus.holders.bannerv8.BannerV8Holder" -> BannerHolder::class.java
+        "com.bilibili.pegasus.components.topview.a" -> TopView::class.java
         else -> error(name)
     }
 
     private val cards = FeedCards(::resolve, FeedBanner(::resolve))
-    private val pages = FeedPages(::resolve, cards)
+    private val pages = FeedPages(::resolve, cards, Scroll::class.java, Append::class.java, merged = false)
     private val ads = FeedRules(setOf(FEED_ADVERTISEMENT))
     private val ad = Card(bizType = Biz.AD)
     private val video = Card(goTo = "av")
@@ -112,6 +116,15 @@ class FeedTest {
         assertSame(scroll, filtered[2])
         assertEquals(listOf(ad, video, old), all)
         assertNull(pages.replace(listOf(listOf(ad, old), null, scroll, false), ads))
+    }
+
+    @Test fun mergedCallbackOnlyAcceptsTheFeedRefreshBranch() {
+        val merged = FeedPages(::resolve, cards, MergedScroll::class.java, Append::class.java, merged = true)
+        val batch = listOf(ad, video)
+        fun apply(tag: Int) = merged.replace(listOf(batch, null, MergedScroll(tag), false), ads)
+        assertEquals(listOf(video), apply(0)!![0])
+        assertNull(apply(1))
+        assertNull(apply(7))
     }
 
     @Test fun appendUsesHostDiffOnlyWhenBatchAndCountAgree() {

@@ -42,11 +42,17 @@ class SubtitleHooksTest {
         fun serialize(encoder: Encoder, value: Any) = Unit
     }
 
+    class Display(@JvmField val h: Config)
+    class Presentation(val displayConfig: Display)
+    class WrongDisplay(@JvmField val h: Legacy)
+    class WrongPresentation(val displayConfig: WrongDisplay)
+
     private val tree = Tree(Chronos.a)
     private fun adapter(model: Class<*> = Config::class.java) = SubtitleSnapshot { name ->
         when (name) {
-            "xeq2" -> model
-            "xeq2\$a" -> Serializer::class.java
+            "kntr.app.pegasus.inline.nativeplayer.surface.NativeCardDanmakuPresentation" ->
+                if (model == Config::class.java) Presentation::class.java else WrongPresentation::class.java
+            "${model.name}\$a" -> Serializer::class.java
             "kntr.common.chronos.message.a" -> Chronos::class.java
             "kotlinx.serialization.encoding.Encoder" -> Encoder::class.java
             "kotlinx.serialization.json.JsonEncoder" -> JsonEncoder::class.java

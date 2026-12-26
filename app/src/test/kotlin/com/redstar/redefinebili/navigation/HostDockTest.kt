@@ -86,6 +86,23 @@ class HostDockTest {
         layout()
     }
 
+    @Test fun aMeasuredRowMayReceiveItsFirstContentReservationLater() {
+        body.setPadding(0, 0, 0, 0)
+        layout()
+        repeat(4) { assertFalse(dock.update(Options(), SafeArea(), 0)) }
+        assertEquals(0, params.bottomMargin)
+        assertEquals(0, body.paddingBottom)
+        assertFalse(bar.clipToOutline)
+        assertFalse(bar.isLayoutRequested)
+        body.setPadding(0, 0, 0, rowHeight)
+        layout()
+        update()
+        assertEquals(gap, params.bottomMargin)
+        assertEquals(173, body.paddingBottom)
+        dock.restore()
+        assertEquals(rowHeight, body.paddingBottom)
+    }
+
     @Test fun followingMineHomeNeverRebaseOnTheFloatingMargin() {
         val pages = listOf(0, 0, rowHeight)
         var clicks = 0

@@ -24,7 +24,6 @@ import android.widget.ScrollView
 import android.widget.Toast
 import com.redstar.redefinebili.attachDemoDock
 import com.redstar.redefinebili.navigation.DockTouchDelegate
-import com.redstar.redefinebili.showSettings
 
 /** A host with one real navigation row. The same views own input with or without the module. */
 class DemoActivity : Activity() {
@@ -152,7 +151,7 @@ class DemoActivity : Activity() {
         }, Row(0, WRAP, 1f))
         header.addView(action(Glyph.SEARCH, "搜索本页视频", colors.ink) { startSearch() })
         header.addView(action(Glyph.LAYOUT, "导航布局", colors.ink) { chooseLayout() })
-        header.addView(action(Glyph.SETTINGS, "模块设置", colors.ink) { showSettings(this) })
+        header.addView(action(Glyph.SETTINGS, "模块设置", colors.ink) { openModuleSettings() })
     }
 
     private fun startSearch() {

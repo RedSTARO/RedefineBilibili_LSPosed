@@ -49,14 +49,18 @@ class DetailTest {
         val ship = "com.bilibili.ship.theseus2"
         val page = "$ship.united.page"
         val live = "$page.intro.module.liveorder.g"
-        assertEquals(BLOCK_LIVE_ORDER, detailModuleOption(kind + "LIVE_ORDER", live))
-        assertEquals(BLOCK_FAN_GUIDE, detailModuleOption(kind + "COVENANTER", "$ship.ugc.intro.upguardian.a"))
-        assertEquals(BLOCK_FAN_GUIDE, detailModuleOption(kind + "FOLLOW_LAYER", "$page.view.f\$j"))
-        assertEquals(BLOCK_BANGUMI_PAGE_ADS, detailModuleOption(kind + "ACTIVITY_ENTRANCE", "$page.view.f\$c"))
-        assertNull(detailModuleOption(kind + "LIVE_ORDER", "$page.intro.module.liveorder.h"))
-        assertNull(detailModuleOption(kind + "OGV_LIVE_RESERVE", live))
-        assertNull(detailModuleOption(kind + "FOLLOW_LAYER", live))
-        assertNull(detailModuleOption(kind + "UNKNOWN", null))
+        val renamed = "$page.intro.module.liveorder.f"
+        fun option(tag: String, model: String?) = detailModuleOption(kind + tag, model, live)
+        assertEquals(BLOCK_LIVE_ORDER, option("LIVE_ORDER", live))
+        assertEquals(BLOCK_LIVE_ORDER, detailModuleOption(kind + "LIVE_ORDER", renamed, renamed))
+        assertNull(detailModuleOption(kind + "LIVE_ORDER", live, renamed))
+        assertEquals(BLOCK_FAN_GUIDE, option("COVENANTER", "$ship.ugc.intro.upguardian.a"))
+        assertEquals(BLOCK_FAN_GUIDE, option("FOLLOW_LAYER", "$page.view.f\$j"))
+        assertEquals(BLOCK_BANGUMI_PAGE_ADS, option("ACTIVITY_ENTRANCE", "$page.view.f\$c"))
+        assertNull(option("LIVE_ORDER", "$page.intro.module.liveorder.h"))
+        assertNull(option("OGV_LIVE_RESERVE", live))
+        assertNull(option("FOLLOW_LAYER", live))
+        assertNull(option("UNKNOWN", null))
     }
 
     @Test fun legacyBindingsAreExactAndSwitchesRemainIndependent() {

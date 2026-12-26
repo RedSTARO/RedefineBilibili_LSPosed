@@ -26,7 +26,7 @@ internal fun RoamingHooks.installSubtitle() {
 // Both renderers use the literal "NULL" for a disabled track. Ignore margin-only updates too.
 private fun selected(language: Any?) = language is String && language.isNotBlank() && language != "NULL"
 
-/** 9.24 local Chronos display messages only. Never change the player's stored subtitle preference. */
+/** Local Chronos display messages only. Never change the player's stored subtitle preference. */
 internal class LegacySubtitle(private val model: Class<*>) {
     val setFontMode = model.getDeclaredMethod("setFontMode", Int::class.javaObjectType)
     private val main = model.getDeclaredMethod("getLanguage")
@@ -44,7 +44,7 @@ internal class LegacySubtitle(private val model: Class<*>) {
     }
 }
 
-/** 9.24 kntr.common.danmaku.model.SubtitleConfig: pass a copy to the local renderer only.
+/** kntr.common.danmaku.model.SubtitleConfig: pass a copy to the local renderer only.
  * Keep the original for state comparisons, rotation and reuse. cron.Canvas also draws danmaku. */
 internal class SubtitleSnapshot(type: (String) -> Class<*>) {
     private companion object {
@@ -54,11 +54,15 @@ internal class SubtitleSnapshot(type: (String) -> Class<*>) {
         const val FONT = 8
     }
 
-    private val model = type("xeq2")
+    // NativeCardDanmakuPresentation retains the display config getter even when R8
+    // renames both the nested subtitle model and its generated serializer.
+    private val display = type("kntr.app.pegasus.inline.nativeplayer.surface.NativeCardDanmakuPresentation")
+        .getDeclaredMethod("getDisplayConfig").returnType
+    private val model = display.getField("h").type
     private val tree = type("kotlinx.serialization.json.internal.JsonTreeEncoder")
     private val json = type("kotlinx.serialization.json.JsonEncoder").getMethod("getJson")
     private val chronos = type("kntr.common.chronos.message.a").getField("a")
-    val serialize = type("xeq2\$a").getDeclaredMethod(
+    val serialize = type("${model.name}\$a").getDeclaredMethod(
         "serialize", type("kotlinx.serialization.encoding.Encoder"), Any::class.java,
     )
 

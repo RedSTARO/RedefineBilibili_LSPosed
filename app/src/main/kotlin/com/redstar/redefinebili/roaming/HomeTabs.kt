@@ -21,7 +21,7 @@ private val bottomIds = setOf("2877", "200", "420", "3608")
 private const val FOLLOWING_ACTIVITY = "bilibili://following/home_bottom_tab_activity_tab"
 private val mine = setOf("bilibili://user_center/mine", "bilibili://user_center/mine/v2")
 
-/** The 9.24 local defaults use different IDs. Never remove Mine in the absence of a drawer. */
+/** Local and remote defaults use different IDs. Never remove Mine in the absence of a drawer. */
 internal fun bottomTabs(tabs: List<HomeTab>, current: HomeTab?): List<HomeTab> {
     if (tabs.size !in 3..6 || !tabs.valid() || tabs.first().route != HOME || tabs.first().action ||
         tabs.none { !it.action && it.following } || tabs.none { !it.action && it.route in mine }
@@ -75,7 +75,7 @@ internal fun topTabs(
     val needAnime = bangumi && tabs.none { it.id == "30" || it.section() == Section.ANIME }
     val needCinema = movie && tabs.none { it.id == "13" || it.section() == Section.CINEMA }
     if (needAnime || needCinema) {
-        // Only 9.24's localized stock pages. Do not manufacture regional routes or a selection.
+        // Only localized stock pages. Do not manufacture regional routes or a selection.
         val stock = defaults()
         if (stock.valid()) {
             val extra = stock.filter {

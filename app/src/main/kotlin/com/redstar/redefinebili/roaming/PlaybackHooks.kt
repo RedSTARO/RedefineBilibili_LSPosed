@@ -4,8 +4,12 @@ import java.lang.reflect.Modifier
 
 internal fun RoamingHooks.installPlayback() {
     section("Theseus2 default playback speed") {
-        val settings = type("q132")
-        require(type("rpu0").isAssignableFrom(settings))
+        // Follow the setting service shared by the speed menu and playback session.
+        val api = type("$UNITED.page.menu.PlaybackSpeedMenuEntry").getDeclaredField("f").type
+        val session = type("com.bilibili.ship.theseus2.miniplayer.MiniPlayerPlaybackSession")
+        val settings = session.declaredFields.single {
+            !Modifier.isStatic(it.modifiers) && it.type != api && api.isAssignableFrom(it.type)
+        }.type
         require(settings.getDeclaredMethod("c").returnType == Float::class.java)
         require(settings.getDeclaredMethod("e", Float::class.java).returnType == Void.TYPE)
         val kClass = type("kotlin.reflect.KClass")
@@ -23,7 +27,7 @@ internal fun RoamingHooks.installPlayback() {
     }
 }
 
-// lv22 uses q132.c() only without an initial rate. k() still prefers any stored rate, including 1x.
+// The reader still prefers any stored rate, including 1x, over the supplied fallback.
 internal fun playbackSpeedArgs(args: List<Any?>, floatType: Any, speed: Float): Array<Any?>? {
     if (args.size != 3 || args[0] != 1f || args[1] != "player_key_video_speed" || args[2] != floatType) return null
     if (speedPercents.none { it / 100f == speed }) return null
@@ -32,7 +36,7 @@ internal fun playbackSpeedArgs(args: List<Any?>, floatType: Any, speed: Float): 
 
 private const val UNITED = "com.bilibili.ship.theseus2.united"
 
-/** 9.24: resolveUgcFastPlay passes Auto even after applyStoredQualityPreference. Reuse the
+/** Fast play can pass Auto even after applyStoredQualityPreference. Reuse the
  * player's own selection as preparedPlayViewTask does. Never mark it as an explicit switch:
  * the host must still apply its own range and choose among the original media streams. */
 internal class PlaybackQuality(type: (String) -> Class<*>) {
@@ -42,30 +46,31 @@ internal class PlaybackQuality(type: (String) -> Class<*>) {
     private val initial = strategy.getField("e")
     private val business = initial.type.getField("e")
     private val source = initial.type.getField("d")
-    private val fast = type("$UNITED.player.mediaplay.j\$b")
+    private val fast = type("${source.type.name}\$b").asSubclass(source.type)
     private val screen = strategy.getField("f")
     private val state = screen.type.getMethod("f")
     private val half = state.returnType.getMethod("c")
     private val player = strategy.getField("b")
     private val selection = player.type.getMethod("x")
-    private val auto = type("zv13\$a")
-    private val specific = type("zv13\$b")
+    private val auto = type("${selection.returnType.name}\$a").asSubclass(selection.returnType)
+    private val specific = type("${selection.returnType.name}\$b").asSubclass(selection.returnType)
     private val quality = specific.getField("a")
-    private val number = type("wdj").getField("a")
-    private val item = type("kntr.common.dionysus.vod.ijk.c\$b")
+    private val number = player.type.getMethod("f").returnType.getField("a")
+    val prepare = strategy.declaredMethods.single {
+        val params = it.parameterTypes
+        !Modifier.isStatic(it.modifiers) && params.size == 3 && it.returnType == params[0] &&
+            params[1] == selection.returnType && params[2] == Boolean::class.java
+    }
+    private val item = prepare.returnType
     private val media = item.getField("a")
     private val qualities = media.type.getMethod("a")
     private val settings = type("com.bilibili.playerbizcommon.utils.PlayerSettingHelper")
     private val automatic = settings.getMethod("isQualityAutoSwitch")
     private val saved = settings.getMethod("getDefaultQuality")
-    val prepare = strategy.getDeclaredMethod("m", item, type("zv13"), Boolean::class.java)
 
     init {
-        require(prepare.returnType == item && !Modifier.isStatic(prepare.modifiers))
-        require(profile.type.isAssignableFrom(detail) && source.type.isAssignableFrom(fast))
+        require(profile.type.isAssignableFrom(detail) && auto != specific)
         require(half.returnType == Boolean::class.java && business.type.isEnum)
-        require(selection.returnType == prepare.parameterTypes[1])
-        require(selection.returnType.isAssignableFrom(auto) && selection.returnType.isAssignableFrom(specific))
         require(quality.type.isAssignableFrom(number.declaringClass) && number.type == Int::class.java)
         require(qualities.returnType == List::class.java)
         require(Modifier.isStatic(automatic.modifiers) && automatic.returnType == Boolean::class.java)

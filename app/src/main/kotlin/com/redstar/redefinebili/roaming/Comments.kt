@@ -31,33 +31,43 @@ internal fun RoamingHooks.installComments() {
         }
     }
     // Comment3's three native action bar layouts. The later two measure the label after this bind.
-    section("comment likes") { commentLikes("p2v", "a", "net", "c", null) }
-    section("comment likes next") { commentLikes("v8w", "b", "mft", "g", "f") }
-    section("comment likes experiment 3") { commentLikes("hbw", "c", "ift", "f", "e") }
+    section("comment likes") { commentLikes("etv", "p2v", "a", "c", null) }
+    section("comment likes next") { commentLikes("byw", "v8w", "b", "g", "f") }
+    section("comment likes experiment 3") { commentLikes("i0x", "hbw", "c", "f", "e") }
 }
 
-/** 9.24's legacy Theseus UI maps one flag to the Comment3 rich-text timestamp style and handler.
+/** The legacy Theseus UI maps one flag to the Comment3 rich-text timestamp style and handler.
  * Restrict it to a known UGC binding. Leave duration checks, click dispatch and playback untouched. */
 internal class CommentTimeLinks(type: (String) -> Class<*>) {
     private val fragment = type("$COMMENT.ui.CommentV3FragmentImpl")
-    private val handler = type("$SERVICE\$TheseusCommentExternalHandler").asSubclass(type("cov"))
+    private val handler = type("$SERVICE\$TheseusCommentExternalHandler")
     private val service = type(SERVICE)
     private val config = type("$SERVICE\$e\$b")
     private val provider = type("$THESEUS.ugc.UGCCommentProvider\$provideCommentData\$1")
         .asSubclass(type("$SERVICE\$e"))
-    private val state = type("x2a")
-    private val external = fragment.commentField("R", type("cov"))
     private val source = handler.commentField("c", service)
     private val current = handler.commentField("b", config)
     private val duration = config.commentField("d", Long::class.java)
     private val data = service.commentField("j", type("$SERVICE\$e"))
     private val pages = provider.commentField("d", List::class.java)
-    private val archive = provider.commentField("a", state)
-    private val interaction = state.commentField("p", Boolean::class.java)
-
-    val setter = fragment.getDeclaredMethod("Hf", Boolean::class.java).also {
-        require(it.returnType == Void.TYPE && !Modifier.isStatic(it.modifiers))
+    // Both setters can exist with identical JVM descriptors. Match the handler and
+    // its UGC archive together before choosing the timestamp flag, never by name alone.
+    private val binding = run {
+        fun resolve(events: String, archive: String, method: String) = run {
+            val api = type(events)
+            require(api.isAssignableFrom(handler))
+            val external = fragment.commentField("R", api)
+            val state = provider.commentField("a", type(archive))
+            val setter = fragment.getDeclaredMethod(method, Boolean::class.java)
+            require(setter.returnType == Void.TYPE && !Modifier.isStatic(setter.modifiers))
+            Triple(external, state, setter)
+        }
+        matchHost({ resolve("idw", "osa", "Ff") }, { resolve("cov", "x2a", "Hf") })
     }
+    private val external = binding.first
+    private val archive = binding.second
+    private val interaction = archive.type.commentField("p", Boolean::class.java)
+    val setter = binding.third
 
     fun arguments(receiver: Any?, args: List<Any?>): Array<Any?>? {
         if (receiver?.javaClass != fragment || args.singleOrNull() != false) return null
@@ -78,13 +88,20 @@ internal class CommentTimeLinks(type: (String) -> Class<*>) {
 
 /** The user-result card's dedicated two-count formatter. Never hook a general number formatter. */
 internal class CommentCreatorCounts(type: (String) -> Class<*>) {
-    private val base = type("tso")
-    val holder = type("twz2").asSubclass(base)
+    private val binding = run {
+        fun resolve(name: String, parent: String, format: String) =
+            type(name).asSubclass(type(parent)).countGetter(format, String::class.java)
+        matchHost({ resolve("vo13", "rjp", "x0") }, { resolve("twz2", "tso", "q0") })
+    }
+    val holder = binding.declaringClass
     private val item = type("com.bilibili.search2.api.SearchUpperItem")
-    private val data = base.countGetter("getData", Any::class.java)
+    private val data = holder.getMethod("getData").apply {
+        require(returnType == Any::class.java && !Modifier.isStatic(modifiers))
+        isAccessible = true
+    }
     private val fans = item.countGetter("getFans", Int::class.java)
     private val archives = item.countGetter("getArchives", Int::class.java)
-    val formatter = holder.countGetter("q0", String::class.java)
+    val formatter = binding
 
     fun expand(receiver: Any?, result: Any?): String? {
         if (receiver?.javaClass != holder || result !is String || result.length > 32) return null
@@ -107,17 +124,21 @@ internal class CommentCreatorCounts(type: (String) -> Class<*>) {
 }
 
 private fun RoamingHooks.commentLikes(
-    binder: String, method: String, layout: String, label: String, button: String?,
+    binder: String, alternate: String, method: String, label: String, button: String?,
 ) {
     val item = type("$COMMENT.data.model.CommentItem")
     val thumb = type("$COMMENT.data.model.CommentItem\$ThumbUp")
-    val binding = type(layout)
-    val target = type(binder).getDeclaredMethod(method, item, binding)
-    require(target.returnType == Void.TYPE && Modifier.isStatic(target.modifiers))
     val likes = item.commentField("n", thumb)
     val number = thumb.commentField("b", Long::class.java)
-    val text = binding.commentField(label, type("com.bilibili.magicasakura.widgets.TintTextView"))
-    val container = button?.let { binding.commentField(it, LinearLayout::class.java) }
+    val tint = type("com.bilibili.magicasakura.widgets.TintTextView")
+    fun resolve(name: String) = type(name).declaredMethods.single {
+        it.name == method && it.returnType == Void.TYPE && Modifier.isStatic(it.modifiers) &&
+            it.parameterCount == 2 && it.parameterTypes[0] == item
+    }.let { target ->
+        val row = target.parameterTypes[1]
+        Triple(target, row.commentField(label, tint), button?.let { row.commentField(it, LinearLayout::class.java) })
+    }
+    val (target, text, container) = matchHost({ resolve(binder) }, { resolve(alternate) })
     after(target, NUMBER_FORMAT) { _, args, result ->
         if (Looper.myLooper() != Looper.getMainLooper()) return@after result
         val row = args.getOrNull(1) ?: return@after result

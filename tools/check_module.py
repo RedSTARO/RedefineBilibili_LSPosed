@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -18,6 +19,9 @@ PACKAGE = "com.redstar.redefinebili"
 ENTRY = PACKAGE + ".BiliModule"
 METADATA = {"META-INF/xposed/" + name for name in ("java_init.list", "module.prop", "scope.list")}
 SCOPES = ["tv.danmaku.bili", PACKAGE + ".bili"]
+ACTIVITY = "com.redstar.settings.ModuleActivity"
+ALIAS = PACKAGE + ".RedStarLauncher"
+LOCAL_PERMISSION = PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
 
 def require(condition, reason):
@@ -52,6 +56,80 @@ def check_metadata(archive):
             "Unexpected Xposed metadata")
     require(archive.read("META-INF/xposed/scope.list").decode("utf-8").splitlines() == SCOPES,
             "Unexpected module scopes")
+
+
+def manifest_tree(dump):
+    """Recover the element nesting and typed values from Build Tools 37 aapt2 xmltree."""
+    root = ET.Element("root")
+    stack = [(-1, root)]
+    for line in dump.splitlines():
+        element = re.match(r"^(\s*)E: ([\w-]+)\s", line)
+        if element:
+            indent = len(element[1])
+            while stack[-1][0] >= indent:
+                stack.pop()
+            stack.append((indent, ET.SubElement(stack[-1][1], element[2])))
+        attr = re.match(r'^\s*A: (?:\S+:)?(\w+)(?:\(0x[0-9a-f]+\))?=("[^"]*"|\S+)', line)
+        if attr:
+            stack[-1][1].set(attr[1], attr[2].strip('"'))
+    require(len(root) == 1 and root[0].tag == "manifest", "Missing Android manifest")
+    return root[0]
+
+
+def check_components(manifest):
+    for node in manifest:
+        if node.tag.startswith("uses-permission") or node.tag == "permission":
+            require(node.get("name") == LOCAL_PERMISSION and (node.tag == "uses-permission" or
+                    node.get("protectionLevel") in {"2", "0x00000002", "signature"}),
+                    "Unexpected permission in module APK")
+    app = manifest.find("application")
+    require(app is not None and app.get("allowBackup") == "false", "Unexpected backup policy")
+    expected = {
+        ("activity", ACTIVITY): ("true", None),
+        ("activity-alias", ALIAS): ("true", None),
+        ("provider", PACKAGE + ".SettingsProvider"): ("true", PACKAGE + ".redstar.settings"),
+        ("provider", PACKAGE + ".HostProvider"): ("false", PACKAGE + ".host"),
+    }
+    android_x = {
+        ("provider", "androidx.startup.InitializationProvider"): ("false", PACKAGE + ".androidx-startup"),
+        ("receiver", "androidx.profileinstaller.ProfileInstallReceiver"): ("true", None),
+    }
+    components = {}
+    for node in app:
+        if node.tag not in {"activity", "activity-alias", "provider", "receiver", "service"}:
+            continue
+        key = (node.tag, node.get("name"))
+        require(key not in components and (expected | android_x).get(key) ==
+                (node.get("exported"), node.get("authorities")), f"Unexpected component: {key}")
+        if node.tag == "receiver":
+            require(node.get("permission") == "android.permission.DUMP", "Unprotected profile receiver")
+        if node.tag == "provider":
+            grants = [g.attrib for g in node.findall("grant-uri-permission")]
+            require(node.get("grantUriPermissions") != "true" and grants ==
+                    ([{"path": "/snapshot"}] if key[1] == PACKAGE + ".HostProvider" else []),
+                    "Unexpected URI grant")
+        components[key] = node
+    require(expected.keys() <= components.keys(), "Missing module settings component")
+    alias = components["activity-alias", ALIAS]
+    require(alias.get("targetActivity") == ACTIVITY and alias.get("enabled") == "true", "Invalid launcher alias")
+    activity = components["activity", ACTIVITY]
+
+    def filters(node):
+        pairs = []
+        for block in node.findall("intent-filter"):
+            require(len(block) == 2 and block.find("action") is not None and block.find("category") is not None,
+                    "Unexpected activity intent filter")
+            pairs.append((block.find("action").get("name"), block.find("category").get("name")))
+        require(len(pairs) == len(set(pairs)), "Duplicate activity intent filter")
+        return set(pairs)
+
+    # aapt2 badging omits activity-alias launchers. Check the actual compiled intent filters.
+    require(filters(alias) == {("android.intent.action.MAIN", "android.intent.category.LAUNCHER")},
+            "Invalid launcher alias filter")
+    require(filters(activity) == {("android.intent.action.MAIN", "de.robv.android.xposed.category.MODULE_SETTINGS"),
+                        ("com.redstar.lsposed.action.MODULE_SETTINGS", "android.intent.category.DEFAULT")} and
+            any(m.get("name") == "com.redstar.lsposed.API" and m.get("value") == "1"
+                for m in activity.findall("meta-data")), "Missing module settings protocol")
 
 
 def verify(apk, dexdump):
@@ -90,12 +168,9 @@ def verify(apk, dexdump):
     require(f"package: name='{PACKAGE}'" in badging, "Unexpected module application ID")
     require("application-debuggable" not in badging,
             "The module for integration must be a non-debuggable release build")
-    require("uses-permission" not in badging, "The module must not declare Android permissions")
-    require("launchable-activity" not in badging, "No standalone activity may ship in the module")
     tree = subprocess.check_output(
         [tool("aapt2"), "dump", "xmltree", str(apk), "--file", "AndroidManifest.xml"])
-    require(not re.search(rb"\bE: (?:activity(?:-alias)?|receiver|provider|service|permission)\s", tree),
-            "The module must not publish Android components or custom permissions")
+    check_components(manifest_tree(tree.decode("utf-8")))
     print(hashlib.sha256(apk.read_bytes()).hexdigest(), apk)
 
 

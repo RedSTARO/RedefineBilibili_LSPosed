@@ -25,20 +25,33 @@ internal fun RoamingHooks.installFavorite() {
         }
     }
     section("detail favorite gesture 2") {
-        val item = type("b211")
+        val entry = type("$COMPOSE.entry.FavoriteKingPositionEntry")
+        val style = type("$COMPOSE.k")
+        val item = entry.declaredMethods.single {
+            it.name == "g" && !it.isBridge && it.parameterCount == 2 && it.parameterTypes[0] == style
+        }.returnType
+        val state = type("$COMPOSE.KingPositionUiRuntime").getDeclaredField("a").type
+        val service = type("$COMPOSE.KingPositionService\$1").getDeclaredField("this\$0").type
         val fn0 = type("kotlin.jvm.functions.Function0")
         val fn1 = type("kotlin.jvm.functions.Function1")
         val fn2 = type("kotlin.jvm.functions.Function2")
-        val bind = type("z211").getDeclaredMethod(
-            "b", item, type("a411"), type("androidx.compose.foundation.interaction.MutableInteractionSource"),
-            fn0, fn0, fn0, fn2, type("androidx.compose.ui.Modifier"), fn2, fn2,
-            type("androidx.compose.runtime.Composer"), Int::class.java,
-        )
-        require(Modifier.isStatic(bind.modifiers) && bind.returnType == Void.TYPE)
-        val binding = FavoriteItemBinding(
-            item, type("r211").asSubclass(fn0), type("s211").asSubclass(fn0),
-            type("xgy0").asSubclass(fn1), type("noa").asSubclass(fn1), type("$COMPOSE.n0"),
-            type("$COMPOSE.entry.FavoriteKingPositionEntry").asSubclass(type("d311")),
+        fun gesture(wrapper: String, route: String, branch: Int, tag: Int, capture: Class<*>) =
+            FavoriteGesture(type(wrapper).asSubclass(fn0), type(route).asSubclass(fn1), branch, tag, capture)
+        fun resolve(owner: String, api: String, click: FavoriteGesture, picker: FavoriteGesture) =
+            type(owner).getDeclaredMethod(
+                "b", item, state, type("androidx.compose.foundation.interaction.MutableInteractionSource"),
+                fn0, fn0, fn0, fn2, type("androidx.compose.ui.Modifier"), fn2, fn2,
+                type("androidx.compose.runtime.Composer"), Int::class.java,
+            ).let { method ->
+                require(Modifier.isStatic(method.modifiers) && method.returnType == Void.TYPE)
+                method to FavoriteItemBinding(item, click, picker, service, entry.asSubclass(type(api)))
+            }
+        // R8 can merge different actions into the same lambda. Keep each branch pair
+        // coupled to the captured field types and to the matching Compose binder.
+        val (bind, binding) = matchHost(
+            { resolve("l321", "p321", gesture("gvo0", "xse", 1, 3, fn1), gesture("hvo0", "vv70", 1, 2, fn1)) },
+            { resolve("z211", "d311", gesture("r211", "xgy0", 0, 1, Any::class.java),
+                gesture("s211", "noa", 0, 4, Any::class.java)) },
         )
         before(bind, Enhancement.OLD_FAV) { _, args -> binding.pickerArgs(args) }
     }
@@ -61,9 +74,12 @@ private fun Class<*>.capture(name: String, expected: Class<*>) = getDeclaredFiel
 }
 
 /** The R8 lambda classes are shared with unrelated components. Verify the entire dispatch pair. */
-private class FavoriteGesture(private val wrapper: Class<*>, private val route: Class<*>, private val tag: Int) {
+internal class FavoriteGesture(
+    private val wrapper: Class<*>, private val route: Class<*>, private val branchId: Int,
+    private val tag: Int, capture: Class<*>,
+) {
     private val branch = wrapper.capture("a", Int::class.java)
-    private val dispatch = wrapper.capture("b", Any::class.java)
+    private val dispatch = wrapper.capture("b", capture)
     private val row = wrapper.capture("c", Any::class.java)
     private val action = route.capture("a", Int::class.java)
     private val service = route.capture("b", Any::class.java)
@@ -71,7 +87,7 @@ private class FavoriteGesture(private val wrapper: Class<*>, private val route: 
     fun capturedRow(handler: Any?): Any? = if (handler?.javaClass == wrapper) row.get(handler) else null
 
     fun owner(handler: Any?, item: Any): Any? {
-        if (handler?.javaClass != wrapper || branch.getInt(handler) != 0 || row.get(handler) !== item) return null
+        if (handler?.javaClass != wrapper || branch.getInt(handler) != branchId || row.get(handler) !== item) return null
         val callback = dispatch.get(handler)
         if (callback?.javaClass != route || action.getInt(callback) != tag) return null
         return service.get(callback)
@@ -79,13 +95,11 @@ private class FavoriteGesture(private val wrapper: Class<*>, private val route: 
 }
 
 internal class FavoriteItemBinding(
-    private val row: Class<*>, tap: Class<*>, hold: Class<*>, tapRoute: Class<*>, holdRoute: Class<*>,
+    private val row: Class<*>, private val click: FavoriteGesture, private val picker: FavoriteGesture,
     private val service: Class<*>, private val entry: Class<*>,
 ) {
     private val id = row.capture("a", Int::class.java)
     private val entries = service.capture("b", Map::class.java)
-    private val click = FavoriteGesture(tap, tapRoute, 1)
-    private val picker = FavoriteGesture(hold, holdRoute, 4)
 
     fun pickerArgs(args: List<Any?>): Array<Any?>? {
         if (args.size != 12) return null

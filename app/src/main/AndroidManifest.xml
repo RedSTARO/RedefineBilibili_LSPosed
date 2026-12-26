@@ -1,9 +1,51 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.redstar.lsposed" />
+        <package android:name="tv.danmaku.bili" />
+        <package android:name="com.redstar.redefinebili.bili" />
+    </queries>
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:description="@string/module_description"
-        android:icon="@drawable/ic_module"
-        android:label="@string/app_name" />
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name">
+        <activity
+            android:name="${moduleActivity}"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.redstar.lsposed.action.MODULE_SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="com.redstar.lsposed.API" android:value="1" />
+            <meta-data android:name="com.redstar.lsposed.SUMMARY" android:value="悬浮导航与漫游增强" />
+        </activity>
+        <activity-alias
+            android:name="${applicationId}.RedStarLauncher"
+            android:targetActivity="${moduleActivity}"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <provider
+            android:name=".SettingsProvider"
+            android:authorities="${applicationId}.redstar.settings"
+            android:exported="true" />
+        <provider
+            android:name=".HostProvider"
+            android:authorities="${applicationId}.host"
+            android:exported="false">
+            <grant-uri-permission android:path="/snapshot" />
+        </provider>
+    </application>
 </manifest>

@@ -7,7 +7,7 @@ import android.view.ViewGroup
 import com.redstar.redefinebili.optional
 import java.lang.reflect.Field
 
-/** 9.24 keeps several control layouts around. Use the active one, even while its buttons are hidden. */
+/** The host caches several control layouts. Use the active one, even while its buttons are hidden. */
 internal class FullscreenPlayer(
     private val decor: View,
     private val containerId: Int,
